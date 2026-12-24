@@ -1,0 +1,139 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'manifest.json'
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: '发布说明（可选，留空自动生成）'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nju-hub-release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      should_release: ${{ steps.version.outputs.should_release }}
+    steps:
+      - name: Checkout manifest
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: manifest.json
+
+      - name: Check manifest version against existing tags
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(jq -r '.version // empty' manifest.json)"
+          if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+)+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid manifest.json version: $version"
+            exit 1
+          fi
+          exists="$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/${version}" \
+            --jq --arg ref "refs/tags/${version}" 'any(.[]; .ref == $ref)')"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          if [[ "$exists" == "true" ]]; then
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            echo "Tag ${version} already exists; skipping release."
+          else
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+            echo "Tag ${version} does not exist; proceeding with release."
+          fi
+
+  build:
+    needs: check
+    if: needs.check.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      chromium_zip: ${{ steps.pack.outputs.chromium_zip }}
+      firefox_zip: ${{ steps.pack.outputs.firefox_zip }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run tests
+        run: node --test tests/*.test.cjs
+
+      - name: Build Chromium and Firefox packages
+        shell: pwsh
+        run: ./build.ps1 -Package
+
+      - name: Package zip archives
+        id: pack
+        shell: bash
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          chromium_zip="NJU-Hub-chromium-${VERSION}.zip"
+          firefox_zip="NJU-Hub-firefox-${VERSION}.zip"
+          (cd dist/chromium && zip -rq "$GITHUB_WORKSPACE/$chromium_zip" .)
+          (cd dist/firefox && zip -rq "$GITHUB_WORKSPACE/$firefox_zip" .)
+          echo "chromium_zip=${chromium_zip}" >> "$GITHUB_OUTPUT"
+          echo "firefox_zip=${firefox_zip}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Chromium zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: chromium-package
+          path: ${{ steps.pack.outputs.chromium_zip }}
+          if-no-files-found: error
+
+      - name: Upload Firefox zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: firefox-package
+          path: ${{ steps.pack.outputs.firefox_zip }}
+          if-no-files-found: error
+
+  release:
+    needs: [check, build]
+    if: needs.check.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Chromium zip
+        uses: actions/download-artifact@v4
+        with:
+          name: chromium-package
+          path: release-artifacts
+
+      - name: Download Firefox zip
+        uses: actions/download-artifact@v4
+        with:
+          name: firefox-package
+          path: release-artifacts
+
+      - name: Publish GitHub Release
+        uses: ncipollo/release-action@v1
+        with:
+          artifacts: release-artifacts/*.zip
+          artifactContentType: application/zip
+          artifactErrorsFailBuild: true
+          body: ${{ inputs.release_notes || '' }}
+          commit: ${{ github.sha }}
+          generateReleaseNotes: true
+          makeLatest: true
+          name: v${{ needs.check.outputs.version }}
+          prerelease: false
+          tag: ${{ needs.check.outputs.version }}
+          token: ${{ github.token }}
