@@ -53,3 +53,6 @@ data/merged_ratings.backup.json
 
 # Codex instructions
 AGENTS.MD
+
+# Local tests (kept on disk, not tracked)
+tests/

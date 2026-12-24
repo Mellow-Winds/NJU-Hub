@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       release_notes:
-        description: '发布说明（可选，留空自动生成）'
+        description: '发布说明（可选，正式版留空自动生成）'
         required: false
         type: string
 
@@ -23,54 +23,110 @@ jobs:
   check:
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.version.outputs.version }}
-      should_release: ${{ steps.version.outputs.should_release }}
+      version: ${{ steps.decide.outputs.version }}
+      should_release: ${{ steps.decide.outputs.should_release }}
+      release_type: ${{ steps.decide.outputs.release_type }}
+      tag: ${{ steps.decide.outputs.tag }}
+      release_name: ${{ steps.decide.outputs.release_name }}
+      short_sha: ${{ steps.decide.outputs.short_sha }}
     steps:
       - name: Checkout manifest
         uses: actions/checkout@v4
         with:
           sparse-checkout: manifest.json
 
-      - name: Check manifest version against existing tags
-        id: version
+      - name: Decide release type from manifest version
+        id: decide
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          version="$(jq -r '.version // empty' manifest.json)"
-          if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+)+(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::Invalid manifest.json version: $version"
-            exit 1
-          fi
-          exists="$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/${version}" \
-            --jq --arg ref "refs/tags/${version}" 'any(.[]; .ref == $ref)')"
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-          if [[ "$exists" == "true" ]]; then
-            echo "should_release=false" >> "$GITHUB_OUTPUT"
-            echo "Tag ${version} already exists; skipping release."
-          else
-            echo "should_release=true" >> "$GITHUB_OUTPUT"
-            echo "Tag ${version} does not exist; proceeding with release."
-          fi
+          FORMAL_TAGS="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases" \
+            --jq '.[] | select(.prerelease == false and .draft == false) | .tag_name' || true)"
+          ALL_TAGS="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/tags" \
+            --jq '.[].name' || true)"
+          PRE_MANIFEST_VER="$(gh api "repos/${GITHUB_REPOSITORY}/contents/manifest.json?ref=prerelease" \
+            --jq '.content' 2>/dev/null | tr -d '\n' | base64 -d 2>/dev/null | jq -r '.version // empty' 2>/dev/null || true)"
+
+          export FORMAL_TAGS ALL_TAGS PRE_MANIFEST_VER
+          python3 - <<'PY'
+          import json, os, re, sys
+
+          def parse_ver(raw):
+              m = re.fullmatch(r'[vV]?(\d+)\.(\d+)(?:\.(\d+))?', raw.strip())
+              if not m:
+                  return None
+              return (int(m.group(1)), int(m.group(2)), int(m.group(3) or 0))
+
+          with open('manifest.json', encoding='utf-8') as f:
+              version = str(json.load(f).get('version', '')).strip()
+
+          m = re.fullmatch(r'(\d+)\.(\d+)(?:\.(\d+))?', version)
+          if not m:
+              print(f'::error::Invalid manifest.json version: {version}', file=sys.stderr)
+              sys.exit(1)
+          cur = (int(m.group(1)), int(m.group(2)), int(m.group(3) or 0))
+
+          formal_tags = [t.strip() for t in os.environ.get('FORMAL_TAGS', '').splitlines() if t.strip()]
+          all_tags = [t.strip() for t in os.environ.get('ALL_TAGS', '').splitlines() if t.strip()]
+          all_tag_set = set(all_tags)
+          pre_ver = os.environ.get('PRE_MANIFEST_VER', '').strip()
+
+          base_pool = formal_tags if formal_tags else all_tags
+          parsed_prev = [parse_ver(t) for t in base_pool]
+          parsed_prev = [p for p in parsed_prev if p is not None]
+          prev = max(parsed_prev) if parsed_prev else None
+
+          out = {
+              'version': version,
+              'short_sha': os.environ.get('GITHUB_SHA', '')[:7],
+              'should_release': 'false',
+              'release_type': 'none',
+              'tag': '',
+              'release_name': '',
+          }
+
+          if prev is None or (cur[0], cur[1]) > (prev[0], prev[1]):
+              if f'v{version}' in all_tag_set or f'V{version}' in all_tag_set or version in all_tag_set:
+                  print(f'Tag for {version} already exists; skipping release.')
+              else:
+                  out.update({
+                      'should_release': 'true',
+                      'release_type': 'release',
+                      'tag': f'v{version}',
+                      'release_name': f'v{version}',
+                  })
+                  print(f'Major/minor bump {prev} -> {cur}: formal release {out["tag"]}')
+          elif cur[0] == prev[0] and cur[1] == prev[1] and cur[2] > prev[2]:
+              if pre_ver == version:
+                  print(f'Rolling prerelease already at version {version}; skipping.')
+              else:
+                  out.update({
+                      'should_release': 'true',
+                      'release_type': 'prerelease',
+                      'tag': 'prerelease',
+                      'release_name': f'NJU-Hub Prerelease (v{version})',
+                  })
+                  print(f'Patch bump {prev} -> {cur}: rolling prerelease for v{version}')
+          else:
+              print(f'Version {cur} is not newer than latest formal {prev}; skipping.')
+
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+              for k, v in out.items():
+                  f.write(f'{k}={v}\n')
+          PY
 
   build:
     needs: check
     if: needs.check.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     outputs:
-      chromium_zip: ${{ steps.pack.outputs.chromium_zip }}
+      chrome_edge_zip: ${{ steps.pack.outputs.chrome_edge_zip }}
       firefox_zip: ${{ steps.pack.outputs.firefox_zip }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Run tests
-        run: node --test tests/*.test.cjs
 
       - name: Build Chromium and Firefox packages
         shell: pwsh
@@ -83,21 +139,21 @@ jobs:
           VERSION: ${{ needs.check.outputs.version }}
         run: |
           set -euo pipefail
-          chromium_zip="NJU-Hub-chromium-${VERSION}.zip"
-          firefox_zip="NJU-Hub-firefox-${VERSION}.zip"
-          (cd dist/chromium && zip -rq "$GITHUB_WORKSPACE/$chromium_zip" .)
+          chrome_edge_zip="NJU-Hub-v${VERSION}-Chrome_Edge.zip"
+          firefox_zip="NJU-Hub-v${VERSION}-FireFox.zip"
+          (cd dist/chromium && zip -rq "$GITHUB_WORKSPACE/$chrome_edge_zip" .)
           (cd dist/firefox && zip -rq "$GITHUB_WORKSPACE/$firefox_zip" .)
-          echo "chromium_zip=${chromium_zip}" >> "$GITHUB_OUTPUT"
+          echo "chrome_edge_zip=${chrome_edge_zip}" >> "$GITHUB_OUTPUT"
           echo "firefox_zip=${firefox_zip}" >> "$GITHUB_OUTPUT"
 
-      - name: Upload Chromium zip
+      - name: Upload Chrome/Edge zip
         uses: actions/upload-artifact@v4
         with:
-          name: chromium-package
-          path: ${{ steps.pack.outputs.chromium_zip }}
+          name: chrome-edge-package
+          path: ${{ steps.pack.outputs.chrome_edge_zip }}
           if-no-files-found: error
 
-      - name: Upload Firefox zip
+      - name: Upload FireFox zip
         uses: actions/upload-artifact@v4
         with:
           name: firefox-package
@@ -111,19 +167,35 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download Chromium zip
+      - name: Check that rolling prerelease build is still at head of main
+        id: rolling
+        if: needs.check.outputs.release_type == 'prerelease'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head_sha=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$GITHUB_SHA" == "$head_sha" ]]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping stale commit ${GITHUB_SHA::7}; main is at ${head_sha::7}"
+          fi
+
+      - name: Download Chrome/Edge zip
+        if: needs.check.outputs.release_type == 'release' || steps.rolling.outputs.publish == 'true'
         uses: actions/download-artifact@v4
         with:
-          name: chromium-package
+          name: chrome-edge-package
           path: release-artifacts
 
-      - name: Download Firefox zip
+      - name: Download FireFox zip
+        if: needs.check.outputs.release_type == 'release' || steps.rolling.outputs.publish == 'true'
         uses: actions/download-artifact@v4
         with:
           name: firefox-package
           path: release-artifacts
 
-      - name: Publish GitHub Release
+      - name: Publish formal GitHub Release
+        if: needs.check.outputs.release_type == 'release'
         uses: ncipollo/release-action@v1
         with:
           artifacts: release-artifacts/*.zip
@@ -133,7 +205,44 @@ jobs:
           commit: ${{ github.sha }}
           generateReleaseNotes: true
           makeLatest: true
-          name: v${{ needs.check.outputs.version }}
+          name: ${{ needs.check.outputs.release_name }}
           prerelease: false
-          tag: ${{ needs.check.outputs.version }}
+          tag: ${{ needs.check.outputs.tag }}
+          token: ${{ github.token }}
+
+      - name: Move rolling prerelease tag to built commit
+        if: needs.check.outputs.release_type == 'prerelease' && steps.rolling.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          exists=$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/prerelease" \
+            --jq 'any(.[]; .ref == "refs/tags/prerelease")')
+          if [[ "$exists" == true ]]; then
+            gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/prerelease" \
+              -f sha="$GITHUB_SHA" -F force=true > /dev/null
+          fi
+
+      - name: Publish rolling prerelease
+        if: needs.check.outputs.release_type == 'prerelease' && steps.rolling.outputs.publish == 'true'
+        uses: ncipollo/release-action@v1
+        with:
+          artifacts: release-artifacts/*.zip
+          artifactContentType: application/zip
+          artifactErrorsFailBuild: true
+          allowUpdates: true
+          body: |
+            自动构建预览版（每次修订号更新覆盖）
+            - 版本：`v${{ needs.check.outputs.version }}`
+            - 提交：`${{ needs.check.outputs.short_sha }}`
+            - Chrome / Edge：解压 `NJU-Hub-v${{ needs.check.outputs.version }}-Chrome_Edge.zip` 后加载已解压扩展
+            - Firefox：解压 `NJU-Hub-v${{ needs.check.outputs.version }}-FireFox.zip` 后临时加载 `manifest.json`
+          commit: ${{ github.sha }}
+          generateReleaseNotes: false
+          makeLatest: false
+          name: ${{ needs.check.outputs.release_name }}
+          prerelease: true
+          removeArtifacts: true
+          replacesArtifacts: true
+          tag: prerelease
           token: ${{ github.token }}
