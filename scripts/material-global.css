@@ -1,14 +1,37 @@
-/* Shared material layer. It is intentionally scoped to NJU-Hub surfaces. */
+/* Shared material layer — fixed to MyBlog "液态玻璃(old)" style across NJU-Hub. */
+
+:root {
+    --glass-color: rgba(249, 249, 255, .42);
+    --glass-sidebar-color: rgba(249, 249, 255, .36);
+    --glass-strong: rgba(249, 249, 255, .58);
+    --glass-highlight: linear-gradient(135deg, rgba(255, 255, 255, .24), transparent 46%, rgba(255, 255, 255, .08));
+    --glass-edge: rgba(255, 255, 255, .66);
+    --glass-shadow: 0 18px 42px rgba(20, 33, 43, .18),
+        inset 0 1px 0 rgba(255, 255, 255, .74),
+        inset 1px 0 0 rgba(255, 255, 255, .22);
+    --material-blur: 24px;
+    --material-saturate: 145%;
+    --nju-global-blur: 24px;
+    --nju-global-opacity: 42%;
+    --nju-global-border: var(--glass-edge);
+    --nju-global-shadow: var(--glass-shadow);
+    --md3-outline: rgba(20, 22, 33, .28);
+    --md3-outline-hover: rgba(20, 22, 33, .52);
+    --md3-ease: cubic-bezier(.2, 0, 0, 1);
+}
+
+
 
 /* Opt-in controls used by injected pages. Layout stays with the page stylesheet. */
 .nju-material-control, .nju-material-surface {
     --nju-material-purple: #660874;
     color: #30303a;
-    background: #f5f5f8;
-    border: 1px solid #e2e2e8;
+    background: var(--glass-highlight), var(--glass-color);
+    border: 1px solid var(--glass-edge);
     border-radius: 16px;
-    box-shadow: none;
-    backdrop-filter: none;
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(var(--material-saturate, 145%));
+    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(var(--material-saturate, 145%));
 }
 .nju-material-control {
     position: relative;
@@ -22,21 +45,13 @@
 }
 .nju-material-control:disabled { opacity: .45; cursor: default; }
 .nju-material-control:not(:disabled):hover { filter: brightness(.97); }
-html[data-nju-global-mode="enhanced"] :is(.nju-material-control, .nju-material-surface) {
-    background: #f7f9fc;
-    border-color: var(--nju-global-border);
-    box-shadow: var(--nju-global-shadow);
-}
 html[data-nju-global-mode="liquid-glass"] :is(.nju-material-control, .nju-material-surface) {
-    background: linear-gradient(135deg, #ffffff38, transparent 46%, #ffffff14),
-        color-mix(in srgb, #f9f9ff var(--nju-global-opacity, 68%), transparent);
-    border-color: var(--nju-global-border);
-    box-shadow: var(--nju-global-shadow);
-    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(145%);
-    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(145%);
+    background: var(--glass-highlight), var(--glass-color);
+    border-color: var(--glass-edge);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(var(--material-saturate, 145%));
+    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(var(--material-saturate, 145%));
 }
-/* Search results need a legible substrate in the ordinary material mode. */
-html[data-nju-global-mode="default"] .nju-material-surface { background: #fff; }
 
 /* Brand tones keep the same personalized material parameters. */
 html[data-nju-global-mode] .nju-material-control[data-nju-material-tone="purple"] {
@@ -76,7 +91,6 @@ html[data-nju-global-mode] .nju-material-surface[data-nju-material-tone="white-p
     animation: nju-material-ripple .45s ease-out;
 }
 @keyframes nju-material-ripple { to { transform: scale(1); opacity: 0; } }
-html[data-nju-global-still="true"] .nju-material-control > .ripple { display: none; }
 @media (prefers-reduced-motion: reduce) { .nju-material-control > .ripple { display: none; } }
 
 html[data-nju-wallpaper-enabled="true"] {
@@ -88,11 +102,6 @@ html[data-nju-wallpaper-enabled="true"] {
     background-attachment: fixed;
 }
 
-html[data-theme="dark"][data-nju-wallpaper-enabled="true"] {
-    background-image:
-        linear-gradient(rgba(12, 16, 26, .58), rgba(12, 16, 26, .58)),
-        var(--nju-global-wallpaper-image);
-}
 
 html[data-nju-wallpaper-enabled="true"] body {
     background: transparent !important;
@@ -112,13 +121,6 @@ html[data-nju-material-page="popup"][data-nju-gradient-enabled="false"] {
     ) !important;
 }
 
-html[data-theme="dark"][data-nju-material-page="popup"][data-nju-gradient-enabled="false"] {
-    background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--md-sys-color-primary) 18%, #111827),
-        color-mix(in srgb, var(--md-sys-color-primary) 5%, var(--md-sys-color-background))
-    ) !important;
-}
 
 html[data-nju-material-page="popup"][data-nju-gradient-enabled="false"] body {
     background: inherit !important;
@@ -161,12 +163,6 @@ html[data-nju-seasonal-enabled="true"][data-nju-gradient-enabled="true"] {
     }
 }
 
-html[data-theme="dark"][data-nju-gradient-enabled="true"] {
-    --nju-seasonal-wash: rgba(12, 16, 26, .86);
-    --nju-seasonal-glow: rgba(255, 255, 255, .08);
-    --nju-seasonal-shade: rgba(0, 0, 0, .24);
-    background-color: #0c101a;
-}
 
 @media (forced-colors: active) {
     html[data-nju-gradient-enabled="true"] {
@@ -189,37 +185,16 @@ html[data-nju-material-page="extension"][data-nju-gradient-enabled="true"] body:
     background: transparent !important;
 }
 
-/* Preserve the previous dark canvas when no wallpaper or gradient is active. */
-html[data-nju-material-page="extension"][data-theme="dark"][data-nju-global-mode="default"][data-nju-gradient-enabled="false"][data-nju-wallpaper-enabled="false"],
-html[data-nju-material-page="extension"][data-theme="dark"][data-nju-global-mode="default"][data-nju-gradient-enabled="false"][data-nju-wallpaper-enabled="false"] body,
-html[data-nju-material-page="popup"][data-theme="dark"][data-nju-gradient-enabled="false"],
-html[data-nju-material-page="popup"][data-theme="dark"][data-nju-gradient-enabled="false"] body,
-html[data-nju-material-page="red-black"][data-theme="dark"][data-nju-gradient-enabled="false"][data-nju-wallpaper-enabled="false"],
-html[data-nju-material-page="red-black"][data-theme="dark"][data-nju-gradient-enabled="false"][data-nju-wallpaper-enabled="false"] body {
-    background: #000 !important;
-    background-image: none !important;
-}
 
 /* Popup cards and quick actions use the same translucent controls as options. */
-html[data-nju-material-page="popup"][data-nju-global-mode="liquid-glass"] .card {
-    background:
-        linear-gradient(135deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .12) 48%, rgba(255, 255, 255, .2)),
-        rgba(255, 255, 255, .2) !important;
-    border-color: rgba(255, 255, 255, .74) !important;
-    box-shadow: 0 18px 40px rgba(20, 33, 43, .14), inset 0 1px 0 rgba(255, 255, 255, .86) !important;
-    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(165%) !important;
-    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(165%) !important;
+/* [Review] 共享底色跟随滑块和降低透明度设置，侧栏与卡片使用同一层高光。 */
+html:is([data-nju-material-page="popup"], [data-nju-material-page="webportal"], [data-nju-material-page="extension"]:has(.settings-section))[data-nju-global-mode="liquid-glass"] {
+    --nju-glass-surface: linear-gradient(135deg, rgb(255 255 255 / .24), transparent 46%, rgb(255 255 255 / .08)),
+        color-mix(in srgb, #f9f9ff var(--nju-global-opacity, 42%), transparent);
+    --nju-global-border: rgb(255 255 255 / .66);
+    --nju-global-shadow: 0 18px 42px rgb(20 33 43 / .18), inset 0 1px 0 rgb(255 255 255 / .74), inset 1px 0 0 rgb(255 255 255 / .22);
 }
 
-html[data-nju-material-page="popup"][data-nju-global-mode="liquid-glass"] .primary-btn {
-    background: #ffffff52 !important;
-    border: 1px solid #ffffff9c !important;
-    border-radius: 999px !important;
-    color: var(--md-sys-color-on-surface) !important;
-    box-shadow: inset 0 1px 0 #ffffff8c, 0 8px 20px #14212b18 !important;
-    backdrop-filter: blur(14px) saturate(135%) !important;
-    -webkit-backdrop-filter: blur(14px) saturate(135%) !important;
-}
 html[data-nju-material-page="popup"][data-nju-global-mode="liquid-glass"] .primary-btn:hover {
     background: #ffffff70 !important;
     color: var(--md-sys-color-on-surface) !important;
@@ -239,177 +214,66 @@ html[data-nju-material-page="popup"] .feature-row {
     border-bottom: 0;
 }
 
-html[data-nju-global-mode="enhanced"],
 html[data-nju-global-mode="liquid-glass"] {
-    --nju-global-border: rgba(112, 129, 141, .72);
-    --nju-global-shadow: 0 18px 42px rgba(20, 33, 43, .16);
+    --nju-global-border: var(--glass-edge);
+    --nju-global-shadow: var(--glass-shadow);
 }
 
-html[data-nju-global-mode="liquid-glass"] {
-    --nju-global-border: rgba(255, 255, 255, .68);
-    --nju-global-shadow: 0 18px 42px rgba(20, 33, 43, .18), inset 0 1px 0 rgba(255, 255, 255, .72), inset 1px 0 0 rgba(255, 255, 255, .24);
-}
 
-/* Webportal keeps its left navigation as a first-class material surface.
-   The right side is an open canvas; only the segmented tabs and link cards
-   establish grouping. */
-html[data-nju-material-page="webportal"][data-nju-global-mode="enhanced"] .sidebar {
-    background: var(--md-sys-color-surface-container-lowest) !important;
-    border: 1px solid #70818d !important;
-    box-shadow: 0 16px 36px #17222d24 !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-}
-html[data-nju-material-page="webportal"][data-nju-global-mode="enhanced"] .tabs-list {
-    background: #f7f9fc !important;
-    border-color: var(--nju-global-border) !important;
-    box-shadow: var(--nju-global-shadow) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-}
-html[data-nju-material-page="webportal"][data-nju-global-mode="liquid-glass"] .sidebar {
-    background: color-mix(in srgb, #f9f9ff 34%, transparent) !important;
-    border-color: #ffffff9c !important;
-    box-shadow: 0 18px 42px #14212b24, inset 0 1px 0 #ffffffb8, inset 1px 0 0 #ffffff45 !important;
-    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(135%) !important;
-    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(135%) !important;
-}
-html[data-nju-material-page="webportal"][data-nju-global-mode="liquid-glass"] .tabs-list {
-    background:
-        linear-gradient(135deg, #ffffff3d, transparent 46%, #ffffff14),
-        color-mix(in srgb, #f9f9ff min(var(--nju-global-opacity, 68%), 82%), transparent) !important;
-    border-color: #ffffffad !important;
-    box-shadow: 0 18px 42px #14212b2e, inset 0 1px 0 #ffffffb8 !important;
-    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(145%) !important;
-    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(145%) !important;
-}
-html[data-nju-material-page="webportal"][data-nju-global-mode="enhanced"] .sidebar-sync-button {
-    background: #f7f9fc !important;
-    border-color: #70818d !important;
-    color: var(--md-sys-color-on-surface-variant) !important;
-    box-shadow: 0 4px 10px #17222d18 !important;
-}
-html[data-nju-material-page="webportal"][data-nju-global-mode="liquid-glass"] .sidebar-sync-button {
-    background: #ffffff52 !important;
-    border-color: #ffffff9c !important;
-    color: var(--md-sys-color-on-surface) !important;
-    box-shadow: inset 0 1px 0 #ffffff8c, 0 8px 20px #14212b18 !important;
-    backdrop-filter: blur(14px) saturate(135%) !important;
-    -webkit-backdrop-filter: blur(14px) saturate(135%) !important;
-}
-html[data-nju-material-page="webportal"][data-nju-global-mode="liquid-glass"] .sidebar-sync-button:hover {
-    background: #ffffff70 !important;
-}
-html[data-nju-material-page="webportal"][data-nju-global-mode="liquid-glass"] .nav-item.active {
-    background: #ffffff52 !important;
-    color: var(--md-sys-color-on-surface) !important;
-    box-shadow: inset 0 1px 0 #ffffff8c, 0 8px 20px #14212b18 !important;
-    filter: none !important;
-}
-html[data-nju-material-page="webportal"][data-nju-global-mode="liquid-glass"] .nav-item:hover {
-    background: #ffffff38 !important;
-    color: var(--md-sys-color-on-surface) !important;
-}
-html[data-nju-material-page="webportal"][data-nju-global-mode="enhanced"] .tab-item.active {
-    background: var(--md-sys-color-primary-container) !important;
-    color: var(--md-sys-color-on-primary-container) !important;
-}
-html[data-nju-material-page="webportal"][data-nju-global-mode="liquid-glass"] .tab-item.active {
-    background: rgba(255, 255, 255, .46) !important;
-    border: 1px solid rgba(255, 255, 255, .72) !important;
-    color: var(--md-sys-color-on-surface) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .64), 0 5px 12px rgba(20, 33, 43, .1);
-}
 
-html[data-nju-global-mode="enhanced"] :is(
-    #xk-island-main, .xk-island, .xk-modal, .xk-bubble, #xk-timetable-float,
-    .nju-modal, #gpa-mini-card, #gpa-maxi-card, #gpa-copy-card,
-    #pe-mini-card, #pe-maxi-card, #pe-copy-card,
-    .gemini-card, .gemini-panel, .gemini-fab-setting,
-    .lms-panel, .lms-circle-ball,
-    .portal-card, .course-card, .review-item,
-    .course-dialog-surface, .confirm-dialog-surface,
-    .pe-item-card, .pe-course-card, .fav-row, .sched-row
-) {
-    background: #f7f9fc !important;
-    border: 1px solid var(--nju-global-border) !important;
-    box-shadow: var(--nju-global-shadow) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-}
 
-/* Settings sections outside personalization still use the shared card contract. */
-html[data-nju-material-page="extension"][data-nju-global-mode="default"] .settings-section:not(#section-personalize) > .card,
-html[data-nju-material-page="extension"][data-nju-global-mode="default"] .settings-section:not(#section-personalize) > .card-stack > .card,
-html[data-nju-material-page="extension"][data-nju-global-mode="default"] .settings-section:not(#section-personalize) .about-link-grid > .about-link-card {
-    --nju-card-surface: var(--md-sys-color-surface-container-lowest, #f9f9ff);
-    background: var(--nju-card-surface) !important;
-    border: 1px solid var(--md-sys-color-outline-variant, #ccd3da) !important;
-    border-radius: 28px !important;
+/* Webportal left sidebar & tabs use MyBlog "液态玻璃(old)" tokens. */
+
+/* Options right pane uses MyBlog's open-canvas layout for crisp text clarity. */
+html[data-nju-material-page="extension"][data-nju-global-mode="liquid-glass"] .settings-section > .card,
+html[data-nju-material-page="extension"][data-nju-global-mode="liquid-glass"] .settings-section > .card-stack > .card,
+html[data-nju-material-page="extension"][data-nju-global-mode="liquid-glass"] .settings-section .about-link-grid > .about-link-card {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 0 !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
 }
-
-html[data-nju-material-page="extension"][data-nju-global-mode="enhanced"] .settings-section:not(#section-personalize) > .card,
-html[data-nju-material-page="extension"][data-nju-global-mode="enhanced"] .settings-section:not(#section-personalize) > .card-stack > .card,
-html[data-nju-material-page="extension"][data-nju-global-mode="enhanced"] .settings-section:not(#section-personalize) .about-link-grid > .about-link-card {
-    --nju-card-surface: #f7f9fc;
-    background: #f7f9fc !important;
-    border: 1px solid var(--nju-global-border) !important;
-    border-radius: 28px !important;
-    box-shadow: var(--nju-global-shadow) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
+html[data-nju-material-page="extension"][data-nju-global-mode="liquid-glass"] .settings-section .about-link-grid > .about-link-card {
+    border-bottom: 0 !important;
+    padding: 0 0 12px !important;
+}
+html[data-nju-material-page="extension"][data-nju-global-mode="liquid-glass"] .settings-section > .card:last-of-type,
+html[data-nju-material-page="extension"][data-nju-global-mode="liquid-glass"] .settings-section > .card-stack > .card:last-child {
+    border-bottom: 0 !important;
 }
 
-html[data-nju-material-page="extension"][data-nju-global-mode="liquid-glass"] .settings-section:not(#section-personalize) > .card,
-html[data-nju-material-page="extension"][data-nju-global-mode="liquid-glass"] .settings-section:not(#section-personalize) > .card-stack > .card,
-html[data-nju-material-page="extension"][data-nju-global-mode="liquid-glass"] .settings-section:not(#section-personalize) .about-link-grid > .about-link-card {
-    --nju-card-surface:
-        linear-gradient(135deg, rgba(255, 255, 255, .22), transparent 46%, rgba(255, 255, 255, .08)),
-        color-mix(in srgb, #f9f9ff min(var(--nju-global-opacity, 68%), 82%), transparent);
+/* Message pages keep their glass card until refactored separately. */
+html[data-nju-material-page="extension"][data-nju-global-mode="liquid-glass"] .message-shell .card {
+    --nju-card-surface: var(--glass-highlight), var(--glass-color);
     background: var(--nju-card-surface) !important;
-    border: 1px solid var(--nju-global-border) !important;
+    border: 1px solid var(--glass-edge) !important;
     border-radius: 28px !important;
-    box-shadow: var(--nju-global-shadow) !important;
-    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(145%) !important;
-    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(145%) !important;
+    box-shadow: var(--glass-shadow) !important;
+    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(var(--material-saturate, 145%)) !important;
+    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(var(--material-saturate, 145%)) !important;
 }
 
+/* Shared injected & standalone liquid-glass surfaces (MyBlog old tokens). */
 html[data-nju-global-mode="liquid-glass"] :is(
     #xk-island-main, .xk-island, .xk-modal, .xk-bubble, #xk-timetable-float,
-    .nju-modal, #gpa-mini-card, #gpa-maxi-card, #gpa-copy-card,
+    #gpa-mini-card, #gpa-maxi-card, #gpa-copy-card,
     #pe-mini-card, #pe-maxi-card, #pe-copy-card,
     .gemini-card, .gemini-panel, .gemini-fab-setting,
     .lms-panel, .lms-circle-ball,
-    .portal-card, .course-card, .review-item,
-    .course-dialog-surface, .confirm-dialog-surface,
+    .course-card, .review-item,
+    
     .pe-item-card, .pe-course-card, .fav-row, .sched-row
 ) {
-    background:
-        linear-gradient(135deg, rgba(255, 255, 255, .22), transparent 46%, rgba(255, 255, 255, .08)),
-        color-mix(in srgb, #f9f9ff min(var(--nju-global-opacity, 68%), 82%), transparent) !important;
-    border: 1px solid var(--nju-global-border) !important;
-    box-shadow: var(--nju-global-shadow) !important;
-    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(145%) !important;
-    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(145%) !important;
+    background: var(--glass-highlight), var(--glass-color) !important;
+    border: 1px solid var(--glass-edge) !important;
+    box-shadow: var(--glass-shadow) !important;
+    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(var(--material-saturate, 145%)) !important;
+    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(var(--material-saturate, 145%)) !important;
 }
 
-html[data-nju-global-mode="liquid-glass"] :is(
-    .xk-island .xk-panel, .xk-modal .xk-header, .xk-modal .xk-body, .xk-modal .xk-footer,
-    .nju-modal-header, .nju-modal-body, .nju-modal-footer,
-    .gemini-panel-header, .gemini-panel-body,
-    .lms-header, .lms-footer, .lms-list-container, .lms-progress-body
-) {
-    background: rgba(255, 255, 255, .08) !important;
-}
-
-html[data-nju-global-mode="enhanced"] :is(
-    .xk-modal-overlay, .nju-modal-overlay, #gpa-modal-overlay, #gpa-copy-overlay,
-    #pe-modal-overlay, #pe-copy-overlay, .gemini-mask, .lms-mask,
-    .course-dialog-backdrop, .confirm-dialog-backdrop
-),
 html[data-nju-global-mode="liquid-glass"] :is(
     .xk-modal-overlay, .nju-modal-overlay, #gpa-modal-overlay, #gpa-copy-overlay,
     #pe-modal-overlay, #pe-copy-overlay, .gemini-mask, .lms-mask,
@@ -420,40 +284,7 @@ html[data-nju-global-mode="liquid-glass"] :is(
     -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(120%) !important;
 }
 
-html[data-nju-material-page="popup"][data-nju-global-mode="enhanced"] .card {
-    background: #f7f9fc !important;
-    border-color: var(--nju-global-border) !important;
-    box-shadow: var(--nju-global-shadow) !important;
-}
 
-html[data-nju-material-page="popup"][data-nju-global-mode="liquid-glass"] .card {
-    background:
-        linear-gradient(135deg, rgba(255, 255, 255, .22), transparent 46%, rgba(255, 255, 255, .08)),
-        color-mix(in srgb, #f9f9ff min(var(--nju-global-opacity, 68%), 82%), transparent) !important;
-    border-color: var(--nju-global-border) !important;
-    box-shadow: var(--nju-global-shadow) !important;
-    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(145%) !important;
-    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(145%) !important;
-}
-
-html[data-nju-global-still="true"] :is(
-    #xk-island-root, #xk-notify-root, .gemini-main-container,
-    .nju-modal-overlay, .gemini-mask, .lms-mask,
-    #gpa-modal-overlay, #pe-modal-overlay, .course-dialog
-) *,
-html[data-nju-global-still="true"] :is(
-    #xk-island-root, #xk-notify-root, .gemini-main-container,
-    .nju-modal-overlay, .gemini-mask, .lms-mask,
-    #gpa-modal-overlay, #pe-modal-overlay, .course-dialog
-) *::before,
-html[data-nju-global-still="true"] :is(
-    #xk-island-root, #xk-notify-root, .gemini-main-container,
-    .nju-modal-overlay, .gemini-mask, .lms-mask,
-    #gpa-modal-overlay, #pe-modal-overlay, .course-dialog
-) *::after {
-    animation: none !important;
-    transition: none !important;
-}
 
 @media (prefers-reduced-motion: reduce) {
     html[data-nju-global-mode] :is(
@@ -480,17 +311,11 @@ html[data-nju-global-still="true"] :is(
    Cross-surface corrections
    ------------------------------------------------------------------------- */
 
-/* Seasonal canvases and wallpapers also own the dark-mode background.
-   Card surfaces retain their existing dark Material tokens. */
+/* Clean pastel / seasonal canvas powers the unified liquid-glass look. */
 
 /* The campus selector is itself a material surface in liquid-glass mode.
    Keep the selected segment readable without introducing a second opaque
    container over the glass island. */
-html[data-nju-global-mode="enhanced"] :is(.ios-seg-ctrl.seg-campus, #ctrl-campus) {
-    background: #f7f9fc !important;
-    border: 1px solid rgba(112, 129, 141, .72) !important;
-    box-shadow: 0 8px 18px rgba(20, 33, 43, .1) !important;
-}
 html[data-nju-global-mode="liquid-glass"] :is(.ios-seg-ctrl.seg-campus, #ctrl-campus) {
     background: rgba(255, 255, 255, .22) !important;
     border: 1px solid rgba(255, 255, 255, .72) !important;
@@ -502,10 +327,6 @@ html[data-nju-global-mode="liquid-glass"] .seg-campus .seg-slider {
     background: rgba(255, 255, 255, .54) !important;
     border: 1px solid rgba(255, 255, 255, .72) !important;
     box-shadow: 0 4px 12px rgba(20, 33, 43, .14), inset 0 1px 0 rgba(255, 255, 255, .78) !important;
-}
-html[data-nju-global-mode="liquid-glass"] .seg-campus .seg-btn,
-html[data-nju-global-mode="enhanced"] .seg-campus .seg-btn {
-    color: #17222d !important;
 }
 
 /* xk timetable: the course blocks are the only separators. Remove the
@@ -529,17 +350,9 @@ html[data-nju-global-mode] #xk-timetable-modal .pre-period {
 html[data-nju-global-mode] #xk-timetable-modal .pre-day {
     color: #17222d !important;
 }
-html[data-nju-global-mode="enhanced"] #xk-timetable-modal .pre-course {
-    background: #f7f9fc !important;
-    border: 1px solid rgba(112, 129, 141, .72) !important;
-    border-left-width: 3px !important;
-    box-shadow: 0 6px 14px rgba(20, 33, 43, .1) !important;
-}
-html[data-nju-global-mode="enhanced"] #xk-timetable-modal .pre-blue,
 html[data-nju-global-mode="liquid-glass"] #xk-timetable-modal .pre-blue {
     border-left-color: #2f6ad0 !important;
 }
-html[data-nju-global-mode="enhanced"] #xk-timetable-modal .pre-amber,
 html[data-nju-global-mode="liquid-glass"] #xk-timetable-modal .pre-amber {
     border-left-color: #d89a00 !important;
 }
@@ -562,10 +375,6 @@ html[data-nju-global-mode="liquid-glass"] #xk-timetable-modal .pre-amber {
 /* Flatten modal internals so the outer material card owns the boundary. */
 html[data-nju-global-mode="liquid-glass"] :is(.xk-modal .xk-header, .xk-modal .xk-body, .xk-modal .xk-footer, .xk-island .xk-panel) {
     background: transparent !important;
-    border-color: transparent !important;
-}
-html[data-nju-global-mode="enhanced"] :is(.xk-modal .xk-header, .xk-modal .xk-body, .xk-modal .xk-footer, .xk-island .xk-panel) {
-    background: #f7f9fc !important;
     border-color: transparent !important;
 }
 
@@ -598,10 +407,6 @@ html[data-nju-global-mode] :is(.xk-modal .xk-header, .xk-modal .xk-footer, .lms-
     border: 1px solid rgba(112, 129, 141, .48) !important;
     box-shadow: 0 12px 28px rgba(20, 33, 43, .16) !important;
 }
-html[data-nju-global-mode="enhanced"] .nju-auto-login-notice {
-    background: #fff !important;
-    border-color: rgba(112, 129, 141, .72) !important;
-}
 html[data-nju-global-mode="liquid-glass"] .nju-auto-login-notice {
     background: rgba(255, 255, 255, .78) !important;
     border-color: rgba(255, 255, 255, .9) !important;
@@ -612,19 +417,6 @@ html[data-nju-global-mode="liquid-glass"] .nju-auto-login-notice {
 
 /* Sync and course-system notices use the same material language as the
    surfaces they report on. Keep the xk status stripe supplied by its type. */
-html[data-nju-global-mode="enhanced"] .sync-message,
-html[data-nju-global-mode="enhanced"] .xk-bubble {
-    background: #f7f9fc !important;
-    box-shadow: var(--nju-global-shadow) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-}
-html[data-nju-global-mode="enhanced"] .sync-message,
-html[data-nju-global-mode="enhanced"] .xk-bubble {
-    border-top-color: var(--nju-global-border) !important;
-    border-right-color: var(--nju-global-border) !important;
-    border-bottom-color: var(--nju-global-border) !important;
-}
 html[data-nju-global-mode="liquid-glass"] .sync-message,
 html[data-nju-global-mode="liquid-glass"] .xk-bubble {
     background:
@@ -640,75 +432,20 @@ html[data-nju-global-mode="liquid-glass"] .xk-bubble {
     border-right-color: var(--nju-global-border) !important;
     border-bottom-color: var(--nju-global-border) !important;
 }
-html[data-nju-global-mode="enhanced"] .xk-bubble-danger,
 html[data-nju-global-mode="liquid-glass"] .xk-bubble-danger {
     border-left-color: #ff3b30 !important;
 }
-html[data-nju-global-mode="enhanced"] .xk-bubble-warning,
 html[data-nju-global-mode="liquid-glass"] .xk-bubble-warning {
     border-left-color: #ff9500 !important;
 }
-html[data-nju-global-mode="enhanced"] .xk-bubble-success,
 html[data-nju-global-mode="liquid-glass"] .xk-bubble-success {
     border-left-color: #34c759 !important;
 }
-html[data-nju-global-mode="enhanced"] .xk-bubble-info,
 html[data-nju-global-mode="liquid-glass"] .xk-bubble-info {
     border-left-color: #007aff !important;
 }
 
 /* Red-black search controls are compact material objects, not text pills. */
-html[data-nju-material-page="red-black"][data-nju-global-mode="enhanced"] :is(.search-button, .icon-button) {
-    background: #f7f9fc !important;
-    border-color: var(--nju-global-border) !important;
-    box-shadow: var(--nju-global-shadow) !important;
-}
-html[data-nju-material-page="red-black"][data-nju-global-mode="liquid-glass"] :is(.search-button, .icon-button) {
-    background:
-        linear-gradient(135deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .12) 52%, rgba(255, 255, 255, .22)),
-        color-mix(in srgb, #f9f9ff 36%, transparent) !important;
-    border-color: rgba(255, 255, 255, .84) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .82), 0 10px 24px rgba(20, 33, 43, .14) !important;
-    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(155%) !important;
-    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(155%) !important;
-}
-html[data-nju-material-page="red-black"][data-nju-global-mode="enhanced"] .topbar {
-    background: #f7f9fc !important;
-    box-shadow: var(--nju-global-shadow) !important;
-}
-html[data-nju-material-page="red-black"][data-nju-global-mode="liquid-glass"] .topbar {
-    background:
-        linear-gradient(135deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .18) 52%, rgba(255, 255, 255, .28)),
-        color-mix(in srgb, #f9f9ff 68%, transparent) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .86), 0 10px 28px rgba(20, 33, 43, .12) !important;
-    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(150%) !important;
-    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(150%) !important;
-}
-html[data-nju-material-page="red-black"][data-nju-global-mode="enhanced"] .nav-links :is(.nav-link, .theme-toggle) {
-    border: 1px solid var(--nju-global-border) !important;
-    color: var(--md-sys-color-on-surface) !important;
-    background: #f7f9fc !important;
-    box-shadow: var(--nju-global-shadow) !important;
-}
-html[data-nju-material-page="red-black"][data-nju-global-mode="enhanced"] .nav-links .nav-link.active {
-    color: var(--md-sys-color-on-primary-container) !important;
-    background: var(--md-sys-color-primary-container) !important;
-}
-html[data-nju-material-page="red-black"][data-nju-global-mode="liquid-glass"] .nav-links :is(.nav-link, .theme-toggle) {
-    border: 1px solid rgba(255, 255, 255, .78) !important;
-    color: var(--md-sys-color-on-surface) !important;
-    background:
-        linear-gradient(135deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .12) 52%, rgba(255, 255, 255, .22)),
-        color-mix(in srgb, #f9f9ff 34%, transparent) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .78), 0 8px 20px rgba(20, 33, 43, .12) !important;
-    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(155%) !important;
-    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(155%) !important;
-}
-html[data-nju-material-page="red-black"][data-nju-global-mode="liquid-glass"] .nav-links .nav-link.active {
-    background:
-        linear-gradient(135deg, rgba(255, 255, 255, .54), rgba(255, 255, 255, .22)) !important;
-    color: var(--md-sys-color-on-surface) !important;
-}
 
 /* The standalone material shells should use the full available viewport.
    Keep their inner gutters, but do not leave an unused right rail. */
@@ -730,21 +467,6 @@ html[data-nju-material-page="webportal"][data-nju-global-mode] .portal-container
 /* Message subscription controls share the same material source of truth as
    the rest of NJU-Hub. Pages provide only shape and layout; personalization
    decides whether the surface is plain, enhanced, or liquid glass. */
-html[data-nju-material-page="extension"][data-nju-global-mode="enhanced"] :is(
-    .message-shell .btn-save,
-    .message-shell .btn-small,
-    .message-shell .message-pill,
-    .message-shell .nju-dropdown-trigger,
-    .message-dialog .btn-save,
-    .message-dialog .btn-small
-) {
-    color: var(--md-sys-color-on-surface) !important;
-    background: #f7f9fc !important;
-    border: 1px solid var(--nju-global-border) !important;
-    box-shadow: var(--nju-global-shadow) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-}
 html[data-nju-material-page="extension"][data-nju-global-mode="liquid-glass"] :is(
     .message-shell .btn-save,
     .message-shell .btn-small,
@@ -755,8 +477,7 @@ html[data-nju-material-page="extension"][data-nju-global-mode="liquid-glass"] :i
 ) {
     color: var(--md-sys-color-on-surface) !important;
     background:
-        linear-gradient(135deg, rgba(255, 255, 255, .4), rgba(255, 255, 255, .12) 52%, rgba(255, 255, 255, .24)),
-        color-mix(in srgb, #f9f9ff min(var(--nju-global-opacity, 68%), 82%), transparent) !important;
+        var(--glass-highlight), var(--glass-color) !important;
     border: 1px solid rgba(255, 255, 255, .84) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .84), var(--nju-global-shadow) !important;
     backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(155%) !important;
@@ -767,33 +488,242 @@ html[data-nju-material-page="extension"][data-nju-global-mode] .message-shell :i
     background: var(--md-sys-color-primary-container) !important;
     border-color: color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent) !important;
 }
-html[data-nju-material-page="extension"][data-nju-global-mode="enhanced"] .message-dialog {
-    background: #f7f9fc !important;
-    border-color: var(--nju-global-border) !important;
-    box-shadow: 0 24px 64px rgba(20, 33, 43, .2) !important;
-}
 html[data-nju-material-page="extension"][data-nju-global-mode="liquid-glass"] .message-dialog {
-    background:
-        linear-gradient(135deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .14) 52%, rgba(255, 255, 255, .26)),
-        color-mix(in srgb, #f9f9ff min(var(--nju-global-opacity, 68%), 84%), transparent) !important;
-    border-color: rgba(255, 255, 255, .88) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .88), 0 24px 64px rgba(20, 33, 43, .2) !important;
-    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(150%) !important;
-    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(150%) !important;
-}
-html[data-nju-material-page="extension"][data-nju-global-mode="enhanced"] .message-toast {
-    color: var(--md-sys-color-on-surface) !important;
-    background: #f7f9fc !important;
-    border-color: var(--nju-global-border) !important;
-    box-shadow: var(--nju-global-shadow) !important;
+    background: var(--glass-highlight), rgba(249, 249, 255, .78) !important;
+    border-color: var(--glass-edge) !important;
+    box-shadow: var(--glass-shadow) !important;
+    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(var(--material-saturate, 145%)) !important;
+    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(var(--material-saturate, 145%)) !important;
 }
 html[data-nju-material-page="extension"][data-nju-global-mode="liquid-glass"] .message-toast {
     color: var(--md-sys-color-on-surface) !important;
-    background:
-        linear-gradient(135deg, rgba(255, 255, 255, .4), rgba(255, 255, 255, .12) 52%, rgba(255, 255, 255, .24)),
-        color-mix(in srgb, #f9f9ff min(var(--nju-global-opacity, 68%), 82%), transparent) !important;
-    border-color: rgba(255, 255, 255, .86) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .84), var(--nju-global-shadow) !important;
-    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(150%) !important;
-    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(150%) !important;
+    background: var(--glass-highlight), rgba(249, 249, 255, .72) !important;
+    border-color: var(--glass-edge) !important;
+    box-shadow: var(--glass-shadow) !important;
+    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(var(--material-saturate, 145%)) !important;
+    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(var(--material-saturate, 145%)) !important;
+}
+
+/* -------------------------------------------------------------------------
+   Shared MD3 Outlined Floating-Label Field (aligned with authentik/ui)
+   Transparent over liquid glass with a real <fieldset><legend> notch.
+   ------------------------------------------------------------------------- */
+.md3-field-stack {
+    display: grid;
+    gap: 18px;
+}
+
+.md3-field {
+    position: relative;
+    min-width: 0;
+    margin-top: 8px;
+}
+
+.md3-field input,
+.md3-field textarea {
+    display: block;
+    width: 100%;
+    height: 56px;
+    margin: 0;
+    padding: 16px;
+    border: 0;
+    border-radius: 10px;
+    outline: 0;
+    box-shadow: none;
+    background: transparent;
+    color: #1A1B21;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 24px;
+    box-sizing: border-box;
+    caret-color: var(--md-sys-color-primary, #3d4885);
+}
+
+.md3-field--textarea textarea {
+    height: auto;
+    min-height: 104px;
+    max-height: none;
+    resize: vertical;
+    line-height: 1.55;
+}
+
+.md3-field--has-toggle input {
+    padding-right: 52px;
+}
+
+.md3-field input::-ms-reveal,
+.md3-field input::-ms-clear {
+    display: none;
+}
+
+.md3-field input:focus,
+.md3-field textarea:focus,
+.md3-field input:focus-visible,
+.md3-field textarea:focus-visible {
+    outline: 0;
+    border: 0;
+    box-shadow: none;
+    padding: 16px;
+}
+
+.md3-field--has-toggle input:focus,
+.md3-field--has-toggle input:focus-visible {
+    padding-right: 52px;
+}
+
+.md3-field input::placeholder,
+.md3-field textarea::placeholder {
+    color: transparent;
+}
+
+.md3-field input:-webkit-autofill,
+.md3-field textarea:-webkit-autofill {
+    -webkit-text-fill-color: var(--md-sys-color-on-surface, #141621);
+    transition: background-color 99999s ease-in-out 0s;
+}
+
+.md3-field-label {
+    position: absolute;
+    left: 16px;
+    top: 16px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 24px;
+    color: rgba(26, 27, 33, .66);
+    pointer-events: none;
+    transform-origin: left center;
+    transition: transform 150ms var(--md3-ease, cubic-bezier(.2, 0, 0, 1)),
+                color 150ms var(--md3-ease, cubic-bezier(.2, 0, 0, 1));
+    z-index: 1;
+}
+
+.md3-field-outline {
+    position: absolute;
+    inset: -8px 0 0;
+    margin: 0;
+    padding: 0 12px;
+    min-width: 0;
+    border: 1px solid var(--md3-outline, rgba(20, 22, 33, .28));
+    border-radius: 10px;
+    pointer-events: none;
+    background: transparent;
+    transition: border-color 150ms var(--md3-ease, cubic-bezier(.2, 0, 0, 1));
+}
+
+.md3-field-outline legend {
+    display: block;
+    width: auto;
+    height: 16px;
+    padding: 0;
+    margin: 0;
+    max-width: .01px;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    transition: max-width 150ms var(--md3-ease, cubic-bezier(.2, 0, 0, 1)),
+                padding 150ms var(--md3-ease, cubic-bezier(.2, 0, 0, 1));
+}
+
+.md3-field-outline legend span {
+    opacity: 0;
+}
+
+.md3-field:hover .md3-field-outline {
+    border-color: var(--md3-outline-hover, rgba(20, 22, 33, .52));
+}
+
+.md3-field :is(input, textarea):focus ~ .md3-field-label,
+.md3-field :is(input, textarea):not(:placeholder-shown) ~ .md3-field-label,
+.md3-field input:-webkit-autofill ~ .md3-field-label {
+    transform: translateY(-28px) scale(.75);
+}
+
+.md3-field :is(input, textarea):focus ~ .md3-field-label {
+    color: var(--md-sys-color-primary, #3d4885);
+    font-weight: 500;
+}
+
+.md3-field :is(input, textarea):focus ~ .md3-field-outline {
+    border: 2px solid var(--md-sys-color-primary, #3d4885);
+    padding-inline: 11px;
+}
+
+.md3-field :is(input, textarea):focus ~ .md3-field-outline legend,
+.md3-field :is(input, textarea):not(:placeholder-shown) ~ .md3-field-outline legend,
+.md3-field input:-webkit-autofill ~ .md3-field-outline legend {
+    max-width: 100%;
+    padding: 0 4px;
+}
+
+.md3-field.is-invalid .md3-field-outline {
+    border: 2px solid var(--md-sys-color-error, #b3261e);
+    padding-inline: 11px;
+}
+
+.md3-field.is-invalid .md3-field-label {
+    color: var(--md-sys-color-error, #b3261e);
+}
+
+.md3-toggle-pw {
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    z-index: 2;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--md-sys-color-on-surface-variant, rgba(20, 22, 33, .68));
+    cursor: pointer;
+    transition: background-color 150ms var(--md3-ease, cubic-bezier(.2, 0, 0, 1)),
+                color 150ms var(--md3-ease, cubic-bezier(.2, 0, 0, 1));
+}
+
+.md3-toggle-pw:hover {
+    background: rgba(20, 22, 33, .08);
+    color: var(--md-sys-color-on-surface, #141621);
+}
+
+.md3-toggle-pw:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary, #3d4885);
+    outline-offset: 1px;
+}
+
+.search-form .md3-field {
+    margin-top: 8px;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    html[data-nju-global-mode="liquid-glass"] :is(.message-shell .card, .sidebar, .top-nav, .topbar, .search-card, .course-card, .review-item, .portal-card, .nju-modal, .message-dialog, .message-toast) {
+        background: var(--md-sys-color-surface-container-lowest, #f9f9ff) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+}
+
+@media (forced-colors: active) {
+    .md3-field input, .md3-field textarea, .md3-field-label, .md3-field-outline {
+        background: Canvas;
+        color: CanvasText;
+        border-color: CanvasText;
+    }
+}
+
+/* Red-black result cards use lighter transparent glass matching liquid-glass.css (keeps scroll fast with 90+ cards) */
+html[data-nju-material-page="red-black"][data-nju-global-mode="liquid-glass"] :is(.course-card, .review-item) {
+    background: linear-gradient(135deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .02) 46%, rgba(255, 255, 255, .08)), rgba(249, 249, 255, .16) !important;
+    border: 1px solid rgba(255, 255, 255, .66) !important;
+    box-shadow: none !important;
+    backdrop-filter: blur(12px) saturate(130%) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(130%) !important;
 }

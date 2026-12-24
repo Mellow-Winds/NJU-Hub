@@ -1,4 +1,15 @@
+const SWITCH_CHECK_SVG = '<svg class="switch-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 12 4 4 8-8"/></svg>';
+
+function decorateSwitches() {
+    document.querySelectorAll('.ios-switch .slider').forEach((slider) => {
+        if (!slider.querySelector('.switch-check')) {
+            slider.insertAdjacentHTML('beforeend', SWITCH_CHECK_SVG);
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    decorateSwitches();
     updateGreeting();
     loadDashboardData();
     bindEvents();
@@ -37,22 +48,16 @@ function loadTheme() {
     const MCU = window.MaterialColorUtils;
     if (!MCU) return;
 
-    chrome.storage.sync.get(['ui_theme_color', 'ui_theme_mode', 'ui_material_mode'], (uiData) => {
+    chrome.storage.sync.get(['ui_theme_color'], (uiData) => {
         const color = uiData.ui_theme_color || '#0ea5e9';
-        const materialMode = ['default', 'enhanced', 'liquid-glass'].includes(uiData.ui_material_mode)
-            ? uiData.ui_material_mode
-            : 'default';
-        const isDark = materialMode === 'default' && uiData.ui_theme_mode === 'dark';
-        MCU.applyTheme(color, isDark);
-        document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
-        if (!isDark && uiData.ui_theme_mode === 'dark') {
-            chrome.storage.sync.set({ ui_theme_mode: 'light' });
-        }
+        MCU.applyTheme(color, false);
+        document.documentElement.dataset.theme = 'light';
+        document.documentElement.dataset.njuGlobalMode = 'liquid-glass';
     });
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'sync' && (changes.ui_theme_color || changes.ui_theme_mode || changes.ui_material_mode)) loadTheme();
+    if (area === 'sync' && changes.ui_theme_color) loadTheme();
 });
 
 // ── Dynamic Greeting ───────────────────────────────────────────────

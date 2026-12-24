@@ -1,0 +1,83 @@
+/* Exact port of MyBlog assets/css/liquid-glass.css + border edge from style.css.
+   Shared across options, modals, popup, webportal, and red-black. */
+:where([data-liquid-glass]) { position: relative; }
+[data-liquid-glass] { isolation: isolate; box-shadow: none !important; }
+[data-liquid-glass="panel"] { --liquid-tint: .18; --liquid-blur: 16px; }
+[data-liquid-glass="capsule"] { --liquid-tint: .10; --liquid-blur: 8px; }
+[data-liquid-glass="circle"] { --liquid-tint: .10; --liquid-blur: 8px; }
+[data-liquid-glass="navigation"] { --liquid-tint: .14; --liquid-blur: 12px; }
+[data-liquid-glass="modal"] { --liquid-tint: .58; --liquid-blur: 22px; }
+.liquid-glass-layer {
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    top: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    pointer-events: none;
+}
+html[data-nju-global-mode="liquid-glass"] :where(nav, aside, header, section, div, button, a, li, ul)[data-liquid-glass],
+html[data-nju-material-page] [data-liquid-glass] {
+    background:
+        linear-gradient(135deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .02) 46%, rgba(255, 255, 255, .06)),
+        rgba(249, 249, 255, var(--liquid-tint, .10)) !important;
+    border: 1px solid rgba(255, 255, 255, .66) !important;
+    -webkit-backdrop-filter: blur(var(--liquid-blur, 8px)) saturate(130%) !important;
+    backdrop-filter: blur(var(--liquid-blur, 8px)) saturate(130%) !important;
+    box-shadow: none !important;
+}
+/* Containers stay calm on hover */
+html[data-nju-material-page] :is(nav.sidebar, .search-card, .card, .topbar, .nju-modal, .message-dialog, .course-dialog-surface, .confirm-dialog-surface, nav.top-nav, .color-popover)[data-liquid-glass]:hover {
+    background:
+        linear-gradient(135deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .02) 46%, rgba(255, 255, 255, .06)),
+        rgba(249, 249, 255, var(--liquid-tint, .10)) !important;
+    border-color: rgba(255, 255, 255, .66) !important;
+}
+html[data-nju-material-page] :is(button, a, li, .color-picker)[data-liquid-glass]:hover:not(:disabled) {
+    background:
+        linear-gradient(135deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, .04) 46%, rgba(255, 255, 255, .10)),
+        rgba(249, 249, 255, .20) !important;
+}
+html[data-nju-material-page] .btn-danger[data-liquid-glass] {
+    color: #b3261e !important;
+    border-color: rgba(179, 38, 30, .28) !important;
+}
+html[data-nju-material-page] .color-chip.active[data-liquid-glass] {
+    border-color: var(--md-sys-color-primary) !important;
+    box-shadow: inset 0 0 0 1px var(--md-sys-color-primary) !important;
+}
+html[data-nju-material-page] :is(.nju-modal, .message-dialog)[data-liquid-glass="modal"] {
+    background:
+        linear-gradient(135deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .06) 46%, rgba(255, 255, 255, .14)),
+        rgba(249, 249, 255, var(--liquid-tint, .58)) !important;
+    border-radius: 28px !important;
+}
+/* Modal overlay scrim slightly softer so WebGL rim glows cleanly */
+html[data-nju-global-mode="liquid-glass"] :is(.nju-modal-overlay, .course-dialog-backdrop, .confirm-dialog-backdrop) {
+    background: rgba(15, 23, 42, .18) !important;
+    backdrop-filter: blur(12px) saturate(120%) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(120%) !important;
+}
+[data-liquid-glass] .top-nav-indicator { box-shadow: none; }
+[data-liquid-glass]:not([data-glass-state="ready"]) > .liquid-glass-layer { display: none; }
+@media (prefers-contrast: more), (forced-colors: active) {
+    [data-liquid-glass] > .liquid-glass-layer { display: none; }
+    html[data-nju-global-mode="liquid-glass"] [data-liquid-glass] {
+        background: var(--md-sys-color-surface-container-lowest, #f9f9ff) !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        box-shadow: none !important;
+    }
+}
+@media (forced-colors: active) {
+    html[data-nju-global-mode="liquid-glass"] [data-liquid-glass] {
+        background: Canvas !important;
+        color: CanvasText !important;
+        border-color: CanvasText !important;
+    }
+}
+@media print {
+    [data-liquid-glass] > .liquid-glass-layer { display: none; }
+}

@@ -17,19 +17,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NJU-Hub 设置</title>
     <link rel="stylesheet" href="options.css">
-    <link rel="stylesheet" href="material-laboratory.css">
     <link rel="stylesheet" href="../scripts/material-global.css">
+    <link rel="stylesheet" href="../scripts/liquid-glass.css">
 </head>
 <body>
 <div class="container akari-layout">
-    <nav class="sidebar">
+    <nav class="sidebar" data-liquid-glass="capsule">
         <div class="sidebar-header">
-            <div class="logo">NJU-Hub</div>
-            <div class="version">v26.8.0</div>
+            <span class="sidebar-brand-mark" aria-hidden="true">
+                <img src="../icons/icon128.png" alt="">
+            </span>
+            <div class="sidebar-brand-copy">
+                <div class="logo">NJU-Hub</div>
+                <div class="version">v26.9.0</div>
+            </div>
         </div>
         <ul class="nav-menu">
             <li class="nav-group-header">个人</li>
-            <li class="nav-item active" data-target="section-general">
+            <li class="nav-item active" data-target="section-general" data-liquid-glass="capsule">
                 <svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
                 <span>编辑个人信息</span>
             </li>
@@ -63,14 +68,14 @@
             </li>
         </ul>
         <div class="sidebar-footer">
-            <button id="save-all-btn" class="btn-save" type="button">保存所有配置</button>
+            <button id="save-all-btn" class="btn-save" type="button" data-liquid-glass="capsule">保存所有配置</button>
             <div class="sidebar-social-links" aria-label="外部链接">
-                <a href="https://github.com/Mellow-Winds/NJU-Hub" target="_blank" rel="noopener" class="sidebar-social-link" title="NJU-Hub GitHub 仓库" aria-label="NJU-Hub GitHub 仓库">
+                <a href="https://github.com/Mellow-Winds/NJU-Hub" target="_blank" rel="noopener" class="sidebar-social-link" data-liquid-glass="circle" title="NJU-Hub GitHub 仓库" aria-label="NJU-Hub GitHub 仓库">
                     <svg class="sidebar-social-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                         <path fill="currentColor" d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.755-1.335-1.755-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.605-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.295 24 12c0-6.63-5.37-12-12-12z"/>
                     </svg>
                 </a>
-                <a href="https://mellowwinds.com/" target="_blank" rel="noopener" class="sidebar-social-link" title="Mellow-Winds Blog" aria-label="Mellow-Winds Blog">
+                <a href="https://blog.mellowwinds.com/" target="_blank" rel="noopener" class="sidebar-social-link" data-liquid-glass="circle" title="Mellow-Winds Blog" aria-label="Mellow-Winds Blog">
                     <svg class="sidebar-social-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                         <path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.92 9h-3.04a15.7 15.7 0 0 0-1.12-5.03A8.03 8.03 0 0 1 18.92 11ZM12 4c.84 1.13 1.62 3.35 1.87 7h-3.74c.25-3.65 1.03-5.87 1.87-7ZM10.24 3.97A15.7 15.7 0 0 0 9.12 11H6.08a8.03 8.03 0 0 1 4.16-7.03ZM6.08 13h3.04a15.7 15.7 0 0 0 1.12 5.03A8.03 8.03 0 0 1 6.08 13Zm5.92 7c-.84-1.13-1.62-3.35-1.87-7h3.74c-.25 3.65-1.03 5.87-1.87 7Zm2.76-1.97A15.7 15.7 0 0 0 15.88 13h3.04a8.03 8.03 0 0 1-4.16 5.03Z"/>
                     </svg>
@@ -83,34 +88,36 @@
         
 <!-- ===== about ===== -->
 <section id="section-about" class="settings-section">
-            <div class="about-link-grid">
-                <div class="card about-link-card">
-                    <div class="divider">AI 配置教程</div>
-                    <button id="btn-ai-config-tutorial" class="btn-small about-link-button" type="button">点击查看</button>
-                </div>
-                <div class="card about-link-card">
-                    <div class="divider">隐私政策</div>
-                    <button id="btn-privacy-policy" class="btn-small about-link-button" type="button">点击查看</button>
-                </div>
+            <div class="card">
+                <div class="divider">AI 配置教程</div>
+                <button id="btn-ai-config-tutorial" class="btn-small" type="button" data-liquid-glass="capsule">点击查看</button>
+            </div>
+
+            <div class="card">
+                <div class="divider">隐私政策</div>
+                <button id="btn-privacy-policy" class="btn-small" type="button" data-liquid-glass="capsule">点击查看</button>
             </div>
 
             <div class="card about-profile-card">
                 <div class="divider">开发者主页</div>
                 <div class="about-profile-links">
-                    <a href="https://github.com/Mellow-Winds" target="_blank" rel="noopener">GitHub 主页</a>
-                    <a href="https://mellowwinds.com/" target="_blank" rel="noopener">Blog</a>
+                    <a href="https://github.com/Mellow-Winds" target="_blank" rel="noopener" class="btn-small about-action-link" data-liquid-glass="capsule">GitHub 主页</a>
+                    <a href="https://blog.mellowwinds.com/" target="_blank" rel="noopener" class="btn-small about-action-link" data-liquid-glass="capsule">Blog</a>
                 </div>
             </div>
 
             <div class="card">
                 <div class="divider">问题反馈</div>
                 <p class="tutorial-step">如遇到问题或有功能建议，欢迎联系开发者：</p>
-                <p class="tutorial-step" style="font-size:15px;font-weight:700;">
+                <p class="tutorial-step" style="font-size:15px;font-weight:600;">
                      <a href="https://github.com/Mellow-Winds/NJU-Hub" target="_blank" rel="noopener" style="text-decoration:underline;">Github仓库</a>
-                    <span style="font-weight:400;font-size:0.9em;color:#1c1b1f;"> — 希望可以给我一个 Star 支持一下！⭐</span>
+                    <span style="font-weight:400;font-size:0.9em;color:#1A1B21;"> — 希望可以给我一个 Star 支持一下！⭐</span>
                 </p>
-                <p class="tutorial-step" style="font-size:15px;font-weight:700;color:var(--md-sys-color-primary);">QQ：2860339144</p>
-                <p class="tutorial-step" style="font-size:15px;font-weight:700;color:var(--md-sys-color-primary);">Mail：251250226@smail.nju.edu.cn</p>
+                <p class="tutorial-step" style="font-size:15px;font-weight:600;color:var(--md-sys-color-primary);">QQ：2860339144</p>
+                <p class="tutorial-step" style="font-size:15px;font-weight:600;color:var(--md-sys-color-primary);">Mail：251250226@smail.nju.edu.cn</p>
+                <div class="about-mail-action">
+                    <a href="mailto:251250226@smail.nju.edu.cn" class="btn-small about-action-link" data-liquid-glass="capsule">发送邮件</a>
+                </div>
             </div>
 
             <template id="ai-config-tutorial-template">
@@ -161,44 +168,36 @@
                     </div>
                     <div id="course-own-ai-config" style="display:none;">
                     <div class="divider" style="margin-top:16px;">自用AI设置</div>
-                    <div class="field-group-stack">
-                    <div class="form-group">
-                        <label class="floating-field">
-                            <input type="text" id="course-major" placeholder="此处填写您的专业">
-                            <span class="field-label">专业背景</span>
-                        </label>
-                    </div>
-                    <div class="form-group">
-                        <label class="floating-field textarea-field">
-                            <textarea id="course-pref" placeholder="告诉 AI 你的选课口味（水课？硬核？高绩点？）..."></textarea>
-                            <span class="field-label">选课偏好 Prompt</span>
-                        </label>
-                    </div>
-                    <div class="form-group">
-                        <label class="floating-field">
+                    <div class="md3-field-stack">
+                        <div class="md3-field">
+                            <input type="text" id="course-major" placeholder=" ">
+                            <label class="md3-field-label" for="course-major">专业背景</label>
+                            <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>专业背景</span></legend></fieldset>
+                        </div>
+                        <div class="md3-field md3-field--textarea">
+                            <textarea id="course-pref" placeholder=" " rows="3"></textarea>
+                            <label class="md3-field-label" for="course-pref">选课偏好 Prompt</label>
+                            <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>选课偏好 Prompt</span></legend></fieldset>
+                        </div>
+                        <div class="md3-field">
                             <input type="text" id="course-api-url" placeholder=" ">
-                            <span class="field-label">API Base URL</span>
-                        </label>
-                    </div>
-                    <div class="form-group">
-                        <label class="floating-field password-field">
-                            <div class="password-wrapper">
-                                <input type="password" id="course-api-key" placeholder=" ">
-                                <span class="toggle-password" role="button" tabindex="0" aria-label="显示密码">
-                                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                                        <path fill="currentColor" d="M12 5c-7 0-10 7-10 7s3 7 10 7 10-7 10-7-3-7-10-7Zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10Z"/>
-                                    </svg>
-                                </span>
-                            </div>
-                            <span class="field-label">API Key</span>
-                        </label>
-                    </div>
-                    <div class="form-group">
-                        <label class="floating-field">
+                            <label class="md3-field-label" for="course-api-url">API Base URL</label>
+                            <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>API Base URL</span></legend></fieldset>
+                        </div>
+                        <div class="md3-field md3-field--has-toggle">
+                            <input type="password" id="course-api-key" placeholder=" " autocomplete="new-password" spellcheck="false">
+                            <label class="md3-field-label" for="course-api-key">API Key</label>
+                            <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>API Key</span></legend></fieldset>
+                            <button type="button" class="md3-toggle-pw" data-toggle-pw="course-api-key" aria-label="显示密码" aria-pressed="false">
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+                        <p class="secret-status" id="course-api-key-status" aria-live="polite">未配置</p>
+                        <div class="md3-field">
                             <input type="text" id="course-model" placeholder=" ">
-                            <span class="field-label">Model</span>
-                        </label>
-                    </div>
+                            <label class="md3-field-label" for="course-model">Model</label>
+                            <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>Model</span></legend></fieldset>
+                        </div>
                     </div>
                     </div>
                 </div>
@@ -206,11 +205,11 @@
                 <div class="card">
                     <div class="divider">排序与过滤</div>
                     <div class="form-group">
-                        <label for="course-sort-mode">排序方式</label>
-                        <div class="nju-dropdown" id="course-sort-mode" data-name="course-sort-mode">
-                            <div class="nju-dropdown-trigger" tabindex="0" role="combobox" aria-expanded="false">
+                        <div class="nju-dropdown md3-select" id="course-sort-mode" data-name="course-sort-mode">
+                            <fieldset class="md3-select-outline" aria-hidden="true"><legend><span>排序方式</span></legend></fieldset>
+                            <div class="nju-dropdown-trigger" tabindex="0" role="combobox" aria-expanded="false" aria-label="排序方式">
                                 <span class="nju-dropdown-text">默认</span>
-                                <svg class="nju-dropdown-arrow" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+                                <svg class="nju-dropdown-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                             </div>
                             <ul class="nju-dropdown-menu" role="listbox">
                                 <li data-value="none" role="option" class="active">默认</li>
@@ -255,11 +254,11 @@
                 <div class="card">
                     <div class="divider">个人信息设置</div>
                     <div class="form-group">
-                        <label for="course-my-campus">我的主校区</label>
-                        <div class="nju-dropdown" id="course-my-campus" data-name="course-my-campus">
-                            <div class="nju-dropdown-trigger" tabindex="0" role="combobox" aria-expanded="false">
+                        <div class="nju-dropdown md3-select" id="course-my-campus" data-name="course-my-campus">
+                            <fieldset class="md3-select-outline" aria-hidden="true"><legend><span>我的主校区</span></legend></fieldset>
+                            <div class="nju-dropdown-trigger" tabindex="0" role="combobox" aria-expanded="false" aria-label="我的主校区">
                                 <span class="nju-dropdown-text">仙林</span>
-                                <svg class="nju-dropdown-arrow" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+                                <svg class="nju-dropdown-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                             </div>
                             <ul class="nju-dropdown-menu" role="listbox">
                                 <li data-value="XL" role="option" class="active">仙林</li>
@@ -288,32 +287,26 @@
 <!-- ===== general ===== -->
 <section id="section-general" class="settings-section active">
             <div class="card">
-                <div class="field-group-stack">
-                <div class="form-group">
-                    <label class="floating-field">
-                        <input type="text" id="common-name" placeholder="应该如何称呼您？">
-                        <span class="field-label">昵称</span>
-                    </label>
-                </div>
-                <div class="form-group">
-                    <label class="floating-field">
-                        <input type="text" id="common-id" placeholder="此处填写用于自动登录的学号">
-                        <span class="field-label">学号</span>
-                    </label>
-                </div>
-                <div class="form-group">
-                    <label class="floating-field password-field">
-                        <div class="password-wrapper">
-                            <input type="password" id="common-pwd" placeholder="仅用于自动登录加密存储">
-                            <span class="toggle-password" role="button" tabindex="0" aria-label="显示密码">
-                                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                                    <path fill="currentColor" d="M12 5c-7 0-10 7-10 7s3 7 10 7 10-7 10-7-3-7-10-7Zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10Z"/>
-                                </svg>
-                            </span>
-                        </div>
-                        <span class="field-label">统一认证密码</span>
-                    </label>
+                <div class="md3-field-stack">
+                    <div class="md3-field">
+                        <input type="text" id="common-name" placeholder=" ">
+                        <label class="md3-field-label" for="common-name">昵称</label>
+                        <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>昵称</span></legend></fieldset>
                     </div>
+                    <div class="md3-field">
+                        <input type="text" id="common-id" placeholder=" " autocomplete="username">
+                        <label class="md3-field-label" for="common-id">学号</label>
+                        <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>学号</span></legend></fieldset>
+                    </div>
+                    <div class="md3-field md3-field--has-toggle">
+                        <input type="password" id="common-pwd" placeholder=" " autocomplete="new-password">
+                        <label class="md3-field-label" for="common-pwd">统一认证密码</label>
+                        <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>统一认证密码</span></legend></fieldset>
+                        <button type="button" class="md3-toggle-pw" data-toggle-pw="common-pwd" aria-label="显示密码" aria-pressed="false">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                    <p class="secret-status" id="common-pwd-status" aria-live="polite">未配置</p>
                 </div>
             </div>
         </section>
@@ -448,28 +441,30 @@
                         <span class="dot" style="background:#06b6d4"></span>
                         <span class="txt">活力青</span>
                     </button>
-                    <div class="color-picker">
-                        <input type="color" id="ui-theme-color" value="#0ea5e9" aria-label="自选主题色">
-                        <span class="txt">自选</span>
+                    <div class="custom-color-wrap">
+                        <button type="button" class="color-chip color-chip-custom" id="ui-theme-custom-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="ui-color-popover">
+                            <span class="dot" id="ui-theme-custom-dot" style="background:#0ea5e9"></span>
+                            <span class="txt">自选</span>
+                        </button>
+                        <input type="hidden" id="ui-theme-color" value="#0ea5e9">
+                        <div class="color-popover" id="ui-color-popover" role="dialog" aria-label="自定义主题色" data-liquid-glass="capsule" hidden>
+                            <canvas class="color-sv-canvas" id="ui-color-sv" width="220" height="140" aria-label="饱和度与明度"></canvas>
+                            <canvas class="color-hue-canvas" id="ui-color-hue" width="220" height="18" aria-label="色相"></canvas>
+                            <div class="color-popover-footer">
+                                <span class="color-popover-preview" id="ui-color-preview" style="background:#0ea5e9"></span>
+                                <input type="text" class="color-hex-input" id="ui-color-hex" value="#0ea5e9" maxlength="7" spellcheck="false" autocomplete="off" aria-label="十六进制色值">
+                            </div>
+                        </div>
                     </div>
-                </div>
-
-                <div class="divider">显示模式</div>
-                <div class="toggle-group">
-                    <div class="toggle-info"><span class="label">暗夜模式</span></div>
-                    <label class="switch">
-                        <input type="checkbox" id="ui-dark-mode">
-                        <span class="slider round"></span>
-                    </label>
                 </div>
 
                 <div class="divider">字体</div>
                 <div class="form-group">
-                    <label for="ui-font-family">界面字体</label>
-                    <div class="nju-dropdown" id="ui-font-family" data-name="ui-font-family">
-                        <div class="nju-dropdown-trigger" tabindex="0" role="combobox" aria-expanded="false">
+                    <div class="nju-dropdown md3-select" id="ui-font-family" data-name="ui-font-family">
+                        <fieldset class="md3-select-outline" aria-hidden="true"><legend><span>界面字体</span></legend></fieldset>
+                        <div class="nju-dropdown-trigger" tabindex="0" role="combobox" aria-expanded="false" aria-label="界面字体">
                             <span class="nju-dropdown-text">Google Sans Flex + MiSans</span>
-                            <svg class="nju-dropdown-arrow" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+                            <svg class="nju-dropdown-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                         </div>
                         <ul class="nju-dropdown-menu" role="listbox">
                             <li data-value="google-sans-flex" role="option" class="active">Google Sans Flex + MiSans</li>
@@ -479,47 +474,18 @@
                     </div>
                 </div>
 
-                <div class="wallpaper-settings">
-                    <div class="divider">背景与材质</div>
-                    <div class="toggle-group">
-                        <div class="toggle-info">
-                            <span class="label">流溯色彩</span>
-                            <p class="hint-text" style="margin:4px 0 0;font-weight:400;">按日期使用四季渐变背景</p>
-                        </div>
-                        <label class="switch">
-                            <input type="checkbox" id="ui-seasonal-color" aria-label="流溯色彩">
-                            <span class="slider round"></span>
-                        </label>
+                <div class="divider">背景</div>
+                <div class="toggle-group">
+                    <div class="toggle-info">
+                        <span class="label">流溯色彩</span>
+                        <p class="hint-text" style="margin:4px 0 0;font-weight:400;">按日期使用四季渐变背景</p>
                     </div>
-                    <div class="wallpaper-picker">
-                        <div class="wallpaper-preview" id="ui-wallpaper-preview" role="img" aria-label="壁纸预览">
-                            <div class="wallpaper-preview-scrim"></div>
-                            <span class="wallpaper-preview-label">未选择壁纸</span>
-                        </div>
-                        <div class="wallpaper-actions">
-                            <button type="button" class="btn-small wallpaper-select-btn" id="ui-wallpaper-select">选择壁纸</button>
-                            <button id="ui-wallpaper-clear" class="btn-small wallpaper-clear-btn" type="button" hidden>清除壁纸</button>
-                        </div>
-                        <input id="ui-wallpaper-input" class="visually-hidden" type="file" accept="image/*">
-                    </div>
-                </div>
-
-                <div class="material-mode-switches" aria-label="卡片材质模式">
-                    <div class="toggle-group">
-                        <div class="toggle-info">
-                            <span class="label">更好的卡片</span>
-                        </div>
-                        <label class="switch"><input type="checkbox" id="ui-better-card-mode" aria-label="更好的卡片"><span class="slider round"></span></label>
-                    </div>
-                    <div class="toggle-group">
-                        <div class="toggle-info">
-                            <span class="label">液态玻璃</span>
-                        </div>
-                        <label class="switch"><input type="checkbox" id="ui-glass-mode" aria-label="液态玻璃"><span class="slider round"></span></label>
-                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="ui-seasonal-color" aria-label="流溯色彩">
+                        <span class="slider round"></span>
+                    </label>
                 </div>
             </div>
-            <div id="material-laboratory"></div>
         </section>
 
 <!-- ===== seec ===== -->
@@ -561,7 +527,7 @@
     </main>
 </div>
 <div id="schedule-modal" class="nju-modal-overlay" style="display:none">
-    <div class="nju-modal">
+    <div class="nju-modal" data-liquid-glass="modal">
         <div class="nju-modal-header">
             <span class="nju-modal-title">我的课表</span>
             <button id="schedule-close" class="nju-modal-close" type="button" aria-label="关闭">×</button>
@@ -575,11 +541,11 @@
 <script src="../libs/xlsx.full.min.js"></script>
 <script src="../libs/nju-modal.js"></script>
 <script src="material-color-utils.js"></script>
-<script src="material-laboratory.js"></script>
 <script src="../scripts/seasonal-background.js"></script>
 <script src="../scripts/material-global.js"></script>
 <script src="../scripts/nju-dropdown.js"></script>
 <script src="options.js"></script>
+<script type="module" src="../scripts/liquid-glass.js"></script>
   
   <script src="modules/course.js"></script>
   <script src="modules/eval.js"></script>

@@ -73,7 +73,6 @@
     from { transform: rotate(-.9deg) translateY(-.3px); }
     to { transform: rotate(.9deg) translateY(.3px); }
 }
-html[data-nju-global-still="true"] .nju-ehall-sorting .nju-ehall-tab { animation: none; translate: none !important; }
 @media (prefers-reduced-motion: reduce) { .nju-ehall-sorting .nju-ehall-tab { animation: none; translate: none !important; } }
 .nju-ehall-search-host { position: relative !important; overflow: visible !important; }
 .nju-ehall-search-host > .input-associate { display: none !important; }

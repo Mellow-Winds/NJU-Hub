@@ -1,78 +1,14 @@
-/* SElearning-specific material layer and the shared download FAB. */
-
-/* The platform switch gates the enhancement; the material mode chooses its
-   visual treatment, matching the global material laboratory. */
-html[data-nju-global-mode="default"] #nav-drawer[data-nju-selearning-enabled="true"] {
-    background: var(--md-sys-color-surface-container-lowest, #f9f9ff) !important;
-    border-right: 1px solid var(--md-sys-color-outline-variant, #ccd3da) !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-}
-
-html[data-nju-global-mode="default"] #nav-drawer[data-nju-selearning-enabled="true"] .list-group-item {
-    background: transparent !important;
-    border: 1px solid transparent !important;
-    border-radius: 10px !important;
-    color: var(--md-sys-color-on-surface, #15171d) !important;
-    margin: 2px 8px !important;
-    transition: background-color .16s ease, border-color .16s ease, color .16s ease;
-}
-
-html[data-nju-global-mode="default"] #nav-drawer[data-nju-selearning-enabled="true"] .list-group-item:hover {
-    background: var(--md-sys-color-surface-container-high, #edf2fb) !important;
-    border-color: var(--md-sys-color-outline-variant, #ccd3da) !important;
-}
-
-html[data-nju-global-mode="default"] #nav-drawer[data-nju-selearning-enabled="true"] .list-group-item.active,
-html[data-nju-global-mode="default"] #nav-drawer[data-nju-selearning-enabled="true"] .list-group-item.active_tree_node {
-    background: var(--md-sys-color-primary-container, #cfe1ff) !important;
-    border-color: var(--md-sys-color-primary, #0ea5e9) !important;
-    color: var(--md-sys-color-on-primary-container, #102235) !important;
-}
-
-html[data-nju-global-mode="enhanced"] #nav-drawer[data-nju-selearning-enabled="true"] {
-    background: #f7f9fc !important;
-    border-right: 1px solid rgba(112, 129, 141, .72) !important;
-    box-shadow: 0 16px 36px rgba(23, 34, 45, .14) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-}
-
-html[data-nju-global-mode="enhanced"] #nav-drawer[data-nju-selearning-enabled="true"] .list-group-item {
-    background: transparent !important;
-    border: 1px solid transparent !important;
-    border-radius: 12px !important;
-    color: #26323b !important;
-    margin: 2px 8px !important;
-    transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
-}
-
-html[data-nju-global-mode="enhanced"] #nav-drawer[data-nju-selearning-enabled="true"] .list-group-item:hover {
-    background: #edf2fb !important;
-    border-color: rgba(112, 129, 141, .36) !important;
-    box-shadow: 0 4px 12px rgba(23, 34, 45, .08) !important;
-}
-
-html[data-nju-global-mode="enhanced"] #nav-drawer[data-nju-selearning-enabled="true"] .list-group-item.active,
-html[data-nju-global-mode="enhanced"] #nav-drawer[data-nju-selearning-enabled="true"] .list-group-item.active_tree_node {
-    background: #e7eef8 !important;
-    border-color: #526b7a !important;
-    box-shadow: 0 6px 14px rgba(23, 34, 45, .1) !important;
-    color: #17222d !important;
-}
+/* SElearning-specific material layer (MyBlog "液态玻璃(old)") and the shared download FAB. */
 
 html[data-nju-global-mode="liquid-glass"] #nav-drawer[data-nju-selearning-enabled="true"] {
-    background:
-        linear-gradient(135deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .12) 48%, rgba(255, 255, 255, .24)),
-        color-mix(in srgb, #f9f9ff min(var(--nju-global-opacity, 68%), 78%), transparent) !important;
-    border-right: 1px solid rgba(255, 255, 255, .72) !important;
+    background: var(--glass-highlight, linear-gradient(135deg, rgba(255, 255, 255, .24), transparent 46%, rgba(255, 255, 255, .08))), var(--glass-sidebar-color, rgba(249, 249, 255, .36)) !important;
+    border-right: 1px solid var(--glass-edge, rgba(255, 255, 255, .66)) !important;
     box-shadow:
         14px 0 36px rgba(20, 33, 43, .14),
-        inset -1px 0 0 rgba(255, 255, 255, .32),
-        inset 0 1px 0 rgba(255, 255, 255, .68) !important;
-    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(145%) !important;
-    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(145%) !important;
+        inset -1px 0 0 rgba(255, 255, 255, .22),
+        inset 0 1px 0 rgba(255, 255, 255, .74) !important;
+    backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(var(--material-saturate, 145%)) !important;
+    -webkit-backdrop-filter: blur(var(--nju-global-blur, 24px)) saturate(var(--material-saturate, 145%)) !important;
 }
 
 html[data-nju-global-mode="liquid-glass"] #nav-drawer[data-nju-selearning-enabled="true"] .list-group-item {
@@ -107,12 +43,6 @@ html[data-nju-global-mode="liquid-glass"] #nav-drawer[data-nju-selearning-enable
 html[data-nju-global-mode="liquid-glass"] #nav-drawer[data-nju-selearning-enabled="true"] .list-group-item .media-left,
 html[data-nju-global-mode="liquid-glass"] #nav-drawer[data-nju-selearning-enabled="true"] .list-group-item .media-body {
     color: inherit !important;
-}
-
-html[data-nju-global-mode="liquid-glass"][data-nju-reduced-transparency="true"] #nav-drawer[data-nju-selearning-enabled="true"] {
-    background: #f7f9fc !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
 }
 
 #selearning-dl-ball {

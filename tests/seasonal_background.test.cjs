@@ -98,41 +98,42 @@ test('one refresh timer survives repeated starts and refreshes after midnight or
     assert.equal(h.timers.size, 1);
 });
 
-test('seasonal toggle controls the canvas; wallpaper takes priority over both backgrounds', () => {
+test('seasonal toggle controls the canvas; legacy wallpaper keys are ignored', () => {
     for (const page of ['options', 'webportal', 'red-black']) {
         const h = harness(page);
         h.load();
+        assert.equal(h.root.dataset.njuGlobalMode, 'liquid-glass');
         assert.equal(h.root.dataset.njuSeasonalEnabled, 'false');
-        assert.equal(h.root.dataset.njuGradientEnabled, 'false');
-        for (const mode of ['default', 'enhanced', 'liquid-glass']) {
-            h.change('ui_material_mode', mode);
-            assert.equal(h.root.dataset.njuGradientEnabled, mode === 'liquid-glass' ? 'true' : 'false');
-            assert.equal(h.root.dataset.njuSeasonalEnabled, 'false');
-            const oldBlue = h.props.get('--nju-global-gradient-b');
-            if (mode === 'liquid-glass') assert.match(oldBlue, /^hsl\(/);
+        assert.equal(h.root.dataset.njuGradientEnabled, 'true');
+        assert.equal(h.root.dataset.njuWallpaperEnabled, 'false');
+        const oldBlue = h.props.get('--nju-global-gradient-b');
+        assert.match(oldBlue, /^hsl\(/);
 
-            h.change('ui_seasonal_color_enabled', true);
-            assert.equal(h.root.dataset.njuSeasonalEnabled, 'true');
-            assert.equal(h.root.dataset.njuGradientEnabled, 'true');
-            const color = h.props.get('--nju-seasonal-b');
-            h.change('ui_theme_color', '#ff0000');
-            assert.equal(h.props.get('--nju-seasonal-b'), color);
-            assert.equal(h.props.has('--nju-global-gradient-b'), false);
+        h.change('ui_seasonal_color_enabled', true);
+        assert.equal(h.root.dataset.njuSeasonalEnabled, 'true');
+        assert.equal(h.root.dataset.njuGradientEnabled, 'true');
+        const color = h.props.get('--nju-seasonal-b');
+        h.change('ui_theme_color', '#ff0000');
+        assert.equal(h.props.get('--nju-seasonal-b'), color);
+        assert.equal(h.props.has('--nju-global-gradient-b'), false);
 
-            h.change('ui_wallpaper_data', 'data:image/png;base64,AAAA', 'local');
-            h.change('ui_wallpaper_enabled', true);
-            assert.equal(h.root.dataset.njuWallpaperEnabled, 'true');
-            assert.equal(h.root.dataset.njuSeasonalEnabled, 'false');
-            assert.equal(h.root.dataset.njuGradientEnabled, 'false');
-            h.change('ui_wallpaper_enabled', false);
-            assert.equal(h.root.dataset.njuGradientEnabled, 'true');
-            assert.equal(h.props.has('--nju-global-wallpaper-image'), false);
+        // Wallpaper feature removed; legacy storage keys do not replace the clean gradient canvas.
+        h.change('ui_wallpaper_data', 'data:image/png;base64,AAAA', 'local');
+        h.change('ui_wallpaper_enabled', true);
+        assert.equal(h.root.dataset.njuWallpaperEnabled, 'false');
+        assert.equal(h.root.dataset.njuSeasonalEnabled, 'true');
+        assert.equal(h.root.dataset.njuGradientEnabled, 'true');
+        assert.equal(h.props.has('--nju-global-wallpaper-image'), false);
 
-            h.change('ui_seasonal_color_enabled', false);
-            assert.equal(h.root.dataset.njuSeasonalEnabled, 'false');
-            assert.equal(h.root.dataset.njuGradientEnabled, mode === 'liquid-glass' ? 'true' : 'false');
-            if (mode === 'liquid-glass') assert.match(h.props.get('--nju-global-gradient-b'), /^hsl\(/);
-        }
+        h.change('ui_seasonal_color_enabled', false);
+        assert.equal(h.root.dataset.njuSeasonalEnabled, 'false');
+        assert.equal(h.root.dataset.njuGradientEnabled, 'true');
+        assert.match(h.props.get('--nju-global-gradient-b'), /^hsl\(/);
+
+        // Legacy material mode writes are ignored; mode remains liquid-glass.
+        h.change('ui_material_mode', 'default');
+        assert.equal(h.root.dataset.njuGlobalMode, 'liquid-glass');
+        assert.equal(h.root.dataset.njuGradientEnabled, 'true');
     }
 });
 
@@ -143,13 +144,13 @@ test('popup ignores wallpaper; host and schedule receive no seasonal background 
     popup.load();
     assert.equal(popup.root.dataset.njuWallpaperEnabled, 'false');
     assert.equal(popup.root.dataset.njuSeasonalEnabled, 'false');
-    assert.equal(popup.root.dataset.njuGradientEnabled, 'false');
+    assert.equal(popup.root.dataset.njuGradientEnabled, 'true');
+    assert.match(popup.props.get('--nju-global-gradient-b'), /^hsl\(/);
     popup.change('ui_seasonal_color_enabled', true);
     assert.equal(popup.root.dataset.njuSeasonalEnabled, 'true');
     assert.equal(popup.root.dataset.njuGradientEnabled, 'true');
     popup.change('ui_seasonal_color_enabled', false);
-    assert.equal(popup.root.dataset.njuGradientEnabled, 'false');
-    popup.change('ui_material_mode', 'liquid-glass');
+    assert.equal(popup.root.dataset.njuSeasonalEnabled, 'false');
     assert.equal(popup.root.dataset.njuGradientEnabled, 'true');
     assert.match(popup.props.get('--nju-global-gradient-b'), /^hsl\(/);
     for (const h of [harness('schedule'), harness('options', 'https:')]) {
@@ -159,7 +160,7 @@ test('popup ignores wallpaper; host and schedule receive no seasonal background 
     }
     const firefox = harness('webportal', 'moz-extension:');
     firefox.load();
-    assert.equal(firefox.root.dataset.njuGradientEnabled, 'false');
+    assert.equal(firefox.root.dataset.njuGradientEnabled, 'true');
     firefox.change('ui_seasonal_color_enabled', true);
     assert.equal(firefox.root.dataset.njuGradientEnabled, 'true');
 });

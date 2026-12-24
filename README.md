@@ -3,7 +3,7 @@
 面向南京大学校园场景的浏览器扩展，集中提供自动登录、成绩查询、选课辅助、课表管理、课程评价、自动评教、办事大厅增强、LMS/SEEC 增强和校园网址导航等功能。
 
 [![Manifest Version](https://img.shields.io/badge/Manifest-V3-blue)](https://developer.chrome.com/docs/extensions/mv3/intro/)
-[![Version](https://img.shields.io/badge/version-26.8.0-%23660874)](https://github.com/Mellow-Winds/NJU-Hub)
+[![Version](https://img.shields.io/badge/version-26.9.0-%23660874)](https://github.com/Mellow-Winds/NJU-Hub)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 ---
@@ -143,11 +143,12 @@
 
 > 需要 Firefox **115 及以上**版本。
 
-1. 打开 Firefox，地址栏输入：
+1. 在项目根目录使用 PowerShell 运行 `./build.ps1 -Package`。这会生成 `dist/firefox/` 和 `dist/chromium/`。修改源码后重新运行命令，再在浏览器中重新加载扩展。
+2. 打开 Firefox，地址栏输入：
    ```
    about:debugging#/runtime/this-firefox
    ```
-2. 点击 **"临时加载附加组件"（Load Temporary Add-on）**，选择 `NJU-Hub` 文件夹中的 `manifest.json`
+3. 点击 **"临时加载附加组件"（Load Temporary Add-on）**，选择 `dist/firefox/manifest.json`
 
 > ⚠️ **注意**：临时加载的附加组件在 Firefox 重启后会被移除，需要重新加载。当前是临时解决方案，后续将会找Mozilla签名。
 

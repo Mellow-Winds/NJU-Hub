@@ -1,32 +1,34 @@
 <section id="section-about" class="settings-section">
-            <div class="about-link-grid">
-                <div class="card about-link-card">
-                    <div class="divider">AI 配置教程</div>
-                    <button id="btn-ai-config-tutorial" class="btn-small about-link-button" type="button">点击查看</button>
-                </div>
-                <div class="card about-link-card">
-                    <div class="divider">隐私政策</div>
-                    <button id="btn-privacy-policy" class="btn-small about-link-button" type="button">点击查看</button>
-                </div>
+            <div class="card">
+                <div class="divider">AI 配置教程</div>
+                <button id="btn-ai-config-tutorial" class="btn-small" type="button" data-liquid-glass="capsule">点击查看</button>
+            </div>
+
+            <div class="card">
+                <div class="divider">隐私政策</div>
+                <button id="btn-privacy-policy" class="btn-small" type="button" data-liquid-glass="capsule">点击查看</button>
             </div>
 
             <div class="card about-profile-card">
                 <div class="divider">开发者主页</div>
                 <div class="about-profile-links">
-                    <a href="https://github.com/Mellow-Winds" target="_blank" rel="noopener">GitHub 主页</a>
-                    <a href="https://mellowwinds.com/" target="_blank" rel="noopener">Blog</a>
+                    <a href="https://github.com/Mellow-Winds" target="_blank" rel="noopener" class="btn-small about-action-link" data-liquid-glass="capsule">GitHub 主页</a>
+                    <a href="https://blog.mellowwinds.com/" target="_blank" rel="noopener" class="btn-small about-action-link" data-liquid-glass="capsule">Blog</a>
                 </div>
             </div>
 
             <div class="card">
                 <div class="divider">问题反馈</div>
                 <p class="tutorial-step">如遇到问题或有功能建议，欢迎联系开发者：</p>
-                <p class="tutorial-step" style="font-size:15px;font-weight:700;">
+                <p class="tutorial-step" style="font-size:15px;font-weight:600;">
                      <a href="https://github.com/Mellow-Winds/NJU-Hub" target="_blank" rel="noopener" style="text-decoration:underline;">Github仓库</a>
-                    <span style="font-weight:400;font-size:0.9em;color:#1c1b1f;"> — 希望可以给我一个 Star 支持一下！⭐</span>
+                    <span style="font-weight:400;font-size:0.9em;color:#1A1B21;"> — 希望可以给我一个 Star 支持一下！⭐</span>
                 </p>
-                <p class="tutorial-step" style="font-size:15px;font-weight:700;color:var(--md-sys-color-primary);">QQ：2860339144</p>
-                <p class="tutorial-step" style="font-size:15px;font-weight:700;color:var(--md-sys-color-primary);">Mail：251250226@smail.nju.edu.cn</p>
+                <p class="tutorial-step" style="font-size:15px;font-weight:600;color:var(--md-sys-color-primary);">QQ：2860339144</p>
+                <p class="tutorial-step" style="font-size:15px;font-weight:600;color:var(--md-sys-color-primary);">Mail：251250226@smail.nju.edu.cn</p>
+                <div class="about-mail-action">
+                    <a href="mailto:251250226@smail.nju.edu.cn" class="btn-small about-action-link" data-liquid-glass="capsule">发送邮件</a>
+                </div>
             </div>
 
             <template id="ai-config-tutorial-template">

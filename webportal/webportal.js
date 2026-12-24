@@ -165,7 +165,10 @@ function switchFirstLevel(firstId) {
 
     // 更新左侧高亮
     document.querySelectorAll('#first-level-nav .nav-item').forEach(el => {
-        el.classList.toggle('active', el.dataset.id === firstId);
+        const active = el.dataset.id === firstId;
+        el.classList.toggle('active', active);
+        if (active) el.dataset.liquidGlass = 'capsule';
+        else delete el.dataset.liquidGlass;
     });
 
     // 找到对应一级数据
@@ -179,29 +182,88 @@ function switchFirstLevel(firstId) {
     renderCards();
 }
 
-// ===== 4. 渲染顶部二级 Tab =====
+// ===== 4. 渲染顶部二级分类切换（1:1 复刻 MyBlog bottom-nav） =====
+let topNavResizeObserver = null;
+
+function updateNavIndicator(link, immediate = false) {
+    const topNav = document.querySelector('[data-top-nav]');
+    const track = document.getElementById('second-level-tabs');
+    if (!topNav || !track || !link) return;
+    const indicator = track.querySelector('.top-nav-indicator');
+    if (!indicator) return;
+
+    const trackRect = track.getBoundingClientRect();
+    const linkRect = link.getBoundingClientRect();
+    if (!linkRect.width) return;
+
+    if (immediate) topNav.classList.add('is-positioning');
+    indicator.style.setProperty('--indicator-x', `${linkRect.left - trackRect.left}px`);
+    indicator.style.setProperty('--indicator-width', `${linkRect.width}px`);
+    if (immediate) {
+        indicator.getBoundingClientRect();
+        requestAnimationFrame(() => topNav.classList.remove('is-positioning'));
+    }
+}
+
+function syncActiveTabIndicator(immediate = false) {
+    const active = document.querySelector('#second-level-tabs .top-nav-link.is-active');
+    if (active) updateNavIndicator(active, immediate);
+}
+
 function renderSecondLevelTabs(subs) {
-    const tabsUL = document.getElementById('second-level-tabs');
-    tabsUL.textContent = '';
+    const topNav = document.querySelector('[data-top-nav]');
+    const track = document.getElementById('second-level-tabs');
+    if (!topNav || !track) return;
+    track.textContent = '';
+
+    topNav.hidden = subs.length === 0;
+    if (subs.length === 0) return;
+
+    topNav.style.setProperty('--tab-count', String(subs.length));
+
+    const indicator = document.createElement('span');
+    indicator.className = 'top-nav-indicator';
+    indicator.setAttribute('aria-hidden', 'true');
+    track.appendChild(indicator);
 
     subs.forEach(sub => {
-        const li = document.createElement('li');
-        li.className = 'tab-item ripple-container';
-        li.dataset.id = sub.id;
-        if (sub.id === currentSecondId) {
-            li.classList.add('active');
-        }
-        li.textContent = sub.name;
-        li.addEventListener('click', () => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'top-nav-link';
+        btn.setAttribute('role', 'tab');
+        btn.dataset.id = sub.id;
+
+        const active = sub.id === currentSecondId;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', String(active));
+
+        const label = document.createElement('span');
+        label.className = 'top-nav-label';
+        label.textContent = sub.name;
+        btn.appendChild(label);
+
+        btn.addEventListener('click', () => {
+            if (currentSecondId === sub.id) return;
             currentSecondId = sub.id;
-            document.querySelectorAll('#second-level-tabs .tab-item').forEach(tab => {
-                tab.classList.toggle('active', tab.dataset.id === currentSecondId);
+            track.querySelectorAll('.top-nav-link').forEach(tab => {
+                const isNowActive = tab.dataset.id === currentSecondId;
+                tab.classList.toggle('is-active', isNowActive);
+                tab.setAttribute('aria-selected', String(isNowActive));
             });
+            updateNavIndicator(btn, false);
             renderCards();
         });
-        li.addEventListener('pointerdown', (e) => centerRipple(e, li));
-        tabsUL.appendChild(li);
+        btn.addEventListener('pointerdown', (e) => centerRipple(e, btn));
+        track.appendChild(btn);
     });
+
+    if (!topNavResizeObserver && typeof ResizeObserver === 'function') {
+        topNavResizeObserver = new ResizeObserver(() => syncActiveTabIndicator(true));
+        topNavResizeObserver.observe(track);
+    }
+
+    requestAnimationFrame(() => syncActiveTabIndicator(true));
+    window.NjuLiquidGlass?.refresh();
 }
 
 // ===== 5. 渲染卡片网格 =====
@@ -227,6 +289,7 @@ function renderCards() {
     links.forEach(card => {
         const a = document.createElement('a');
         a.className = 'portal-card ripple-container';
+        a.dataset.liquidGlass = 'capsule';
         a.href = card.url;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
@@ -341,3 +404,6 @@ function initTheme() {
         MCU.applyTheme(color, isDark);
     });
 }
+
+window.addEventListener('resize', () => syncActiveTabIndicator(true));
+document.fonts?.ready?.then(() => syncActiveTabIndicator(true));

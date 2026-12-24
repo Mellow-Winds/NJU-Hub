@@ -12,9 +12,6 @@ const CACHE_KEY = 'NJU_DB';
 const LAST_SYNC_KEY = 'NJU_COURSE_RATINGS_LAST_SYNC';
 const INITIALIZED_KEY = 'NJU_DB_INITIALIZED';
 const RESULT_PAGE_SIZE = 90;
-const MATERIAL_MODE_KEY = 'ui_material_mode';
-const WALLPAPER_ENABLED_KEY = 'ui_wallpaper_enabled';
-const VALID_MATERIAL_MODES = new Set(['default', 'enhanced', 'liquid-glass']);
 const SEARCH_ALIASES = {
   '线代': ['线性代数'],
   '高数': ['高等数学', '微积分'],
@@ -37,8 +34,6 @@ const state = {
 };
 
 const themePolicy = {
-  materialMode: 'default',
-  wallpaperEnabled: false,
   color: '#0ea5e9'
 };
 
@@ -90,7 +85,6 @@ function bindEvents() {
   $('#clear-button').addEventListener('click', () => { $('#search-form').reset(); runSearch(); $('#course-name').focus(); });
   $('#show-all-button').addEventListener('click', showAllCourses);
   $('#sync-button').addEventListener('click', syncCloudData);
-  $('#theme-toggle').addEventListener('click', toggleTheme);
   window.addEventListener('scroll', maybeLoadMoreResults, { passive: true });
   $('#dialog-close').addEventListener('click', closeCourseDialog);
   $('#course-dialog-backdrop').addEventListener('click', closeCourseDialog);
@@ -354,56 +348,27 @@ function fetchCloudJson() {
 
 function initTheme() {
   if (typeof chrome !== 'undefined' && chrome.storage?.sync) {
-    const refreshTheme = (notify = false) => {
-      chrome.storage.sync.get(['ui_theme_color', 'ui_theme_mode', MATERIAL_MODE_KEY, WALLPAPER_ENABLED_KEY], (data) => {
-        const wasDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        themePolicy.materialMode = VALID_MATERIAL_MODES.has(data[MATERIAL_MODE_KEY]) ? data[MATERIAL_MODE_KEY] : 'default';
-        themePolicy.wallpaperEnabled = data[WALLPAPER_ENABLED_KEY] === true;
+    const refreshTheme = () => {
+      chrome.storage.sync.get(['ui_theme_color'], (data) => {
         themePolicy.color = data.ui_theme_color || '#0ea5e9';
-        const requestedDark = data.ui_theme_mode === 'dark';
-        const dark = requestedDark && canUseDarkTheme();
-        applyTheme(themePolicy.color, dark);
-        if (requestedDark && !dark) {
-          chrome.storage.sync.set({ ui_theme_mode: 'light' });
-          if (notify || wasDark) showSyncMessage('夜间模式仅适用于普通卡片且未启用壁纸。', 'error');
-        }
+        applyTheme(themePolicy.color);
       });
     };
     refreshTheme();
     chrome.storage.onChanged?.addListener((changes, area) => {
-      if (area !== 'sync' || !(changes[MATERIAL_MODE_KEY] || changes[WALLPAPER_ENABLED_KEY] || changes.ui_theme_mode || changes.ui_theme_color)) return;
-      refreshTheme(true);
+      if (area !== 'sync' || !changes.ui_theme_color) return;
+      refreshTheme();
     });
     return;
   }
-  themePolicy.materialMode = 'default';
-  themePolicy.wallpaperEnabled = false;
   themePolicy.color = '#0ea5e9';
-  applyTheme(themePolicy.color, localStorage.getItem('nju-hub-theme') === 'dark');
+  applyTheme(themePolicy.color);
 }
 
-function toggleTheme() {
-  const dark = document.documentElement.getAttribute('data-theme') !== 'dark';
-  if (dark && !canUseDarkTheme()) {
-    showSyncMessage('夜间模式仅适用于普通卡片且未启用壁纸。', 'error');
-    return;
-  }
-  applyTheme(themePolicy.color, dark);
-  if (typeof chrome !== 'undefined' && chrome.storage?.sync) chrome.storage.sync.set({ ui_theme_color: themePolicy.color, ui_theme_mode: dark ? 'dark' : 'light' });
-  else localStorage.setItem('nju-hub-theme', dark ? 'dark' : 'light');
-}
-
-function applyTheme(color, dark) {
-  const effectiveDark = Boolean(dark) && canUseDarkTheme();
-  document.documentElement.toggleAttribute('data-theme', effectiveDark);
-  if (effectiveDark) document.documentElement.setAttribute('data-theme', 'dark');
-  else document.documentElement.removeAttribute('data-theme');
-  if (window.MaterialColorUtils) window.MaterialColorUtils.applyTheme(color, effectiveDark);
-  $('#theme-toggle').setAttribute('aria-label', effectiveDark ? '切换日间模式' : '切换夜间模式');
-}
-
-function canUseDarkTheme() {
-  return themePolicy.materialMode === 'default' && !themePolicy.wallpaperEnabled;
+function applyTheme(color) {
+  document.documentElement.removeAttribute('data-theme');
+  document.documentElement.dataset.njuGlobalMode = 'liquid-glass';
+  if (window.MaterialColorUtils) window.MaterialColorUtils.applyTheme(color, false);
 }
 
 function updateStats() {

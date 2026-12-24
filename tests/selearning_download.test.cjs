@@ -60,13 +60,11 @@ test('SElearning display toggle does not disable batch downloading', () => {
     assert.doesNotMatch(source, /function setEnabled\(enabled\)/);
 });
 
-test('SElearning left drawer follows all three material modes', () => {
+test('SElearning left drawer uses fixed liquid-glass mode', () => {
     const css = fs.readFileSync(path.join(root, 'scripts', 'selearning_enhance.css'), 'utf8');
-    for (const mode of ['default', 'enhanced', 'liquid-glass']) {
-        assert.match(css, new RegExp(`data-nju-global-mode="${mode}"\\] #nav-drawer\\[data-nju-selearning-enabled="true"\\]`));
-    }
+    assert.match(css, /data-nju-global-mode="liquid-glass"\] #nav-drawer\[data-nju-selearning-enabled="true"\]/);
+    assert.doesNotMatch(css, /data-nju-global-mode="(?:default|enhanced)"/);
     assert.match(source, /function syncDrawerState\(\)/);
-    assert.match(source, /MATERIAL_MODE_KEY = 'ui_material_mode'/);
 });
 
 test('SElearning initialization marks the actual Moodle drawer and loads the material mode', () => {
@@ -126,7 +124,7 @@ test('SElearning initialization marks the actual Moodle drawer and loads the mat
     assert.equal(drawer.getAttribute(attribute), 'true');
     for (const mode of ['default', 'enhanced', 'liquid-glass']) {
         onChanged({ ui_material_mode: { newValue: mode } }, 'sync');
-        assert.equal(root.dataset.njuGlobalMode, mode);
+        assert.equal(root.dataset.njuGlobalMode, 'liquid-glass');
         assert.equal(drawer.getAttribute(attribute), 'true');
     }
 });

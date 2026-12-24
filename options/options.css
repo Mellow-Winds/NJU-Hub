@@ -116,27 +116,6 @@
     --radius:  8px;
 }
 
-html[data-theme="dark"] {
-    color-scheme: dark;
-    --md-sys-color-background:            #0B1220;
-    --md-sys-color-on-background:         #E5E7EB;
-    --md-sys-color-surface:               #0B1220;
-    --md-sys-color-on-surface:            #E5E7EB;
-    --md-sys-color-surface-variant:       #374151;
-    --md-sys-color-on-surface-variant:    #D1D5DB;
-
-    --md-sys-color-outline:               #6B7280;
-    --md-sys-color-outline-variant:       #374151;
-
-    --md-sys-color-surface-container-lowest:  #060D19;
-    --md-sys-color-surface-container-low:     #0F172A;
-    --md-sys-color-surface-container:         #131B2E;
-    --md-sys-color-surface-container-high:    #1B2438;
-    --md-sys-color-surface-container-highest: #243044;
-
-    --md-sys-color-inverse-surface:       #E5E7EB;
-    --md-sys-color-inverse-on-surface:    #1F2937;
-}
 
 /* ── Base ──────────────────────────────────────────────────────── */
 *, *::before, *::after {
@@ -179,7 +158,7 @@ body, html {
 
 .sidebar-header {
     padding: 30px 20px;
-    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    border-bottom: 0;
 }
 
 .logo {
@@ -209,9 +188,6 @@ body, html {
     --nav-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-html[data-theme="dark"] {
-    --nav-shadow-active: 0 1px 2px rgba(0,0,0,0.2), 0 1px 3px rgba(0,0,0,0.25);
-}
 
 .nav-menu {
     list-style: none;
@@ -289,10 +265,11 @@ html[data-theme="dark"] {
 
 /* ── Active state ────────────────────────────────────────────── */
 .nav-item.active {
-    background: var(--nav-bg-active);
-    color: var(--nav-color-active);
+    border-color: rgba(255, 255, 255, .58);
+    background: rgba(255, 255, 255, .14);
+    box-shadow: none;
+    color: #1A1B21;
     font-weight: 600;
-    box-shadow: var(--nav-shadow-active);
 }
 
 .nav-item.active .nav-icon {
@@ -305,7 +282,7 @@ html[data-theme="dark"] {
 
 .sidebar-footer {
     padding: 20px;
-    border-top: 1px solid var(--md-sys-color-outline-variant);
+    border-top: 0;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -355,22 +332,8 @@ html[data-theme="dark"] {
 }
 
 /* Match the active sidebar navigation's translucent glass surface. */
-html[data-nju-mode="liquid-glass"] .sidebar-social-link {
-    background: #ffffff52;
-    border: none;
-    color: var(--md-sys-color-on-surface);
-    box-shadow: inset 0 1px 0 #ffffff8c, 0 8px 20px #14212b18;
-    backdrop-filter: blur(10px) saturate(135%);
-    -webkit-backdrop-filter: blur(10px) saturate(135%);
-}
 
-html[data-nju-mode="liquid-glass"] .sidebar-social-link:hover {
-    background: #ffffff70;
-}
 
-html[data-nju-mode="liquid-glass"] .sidebar-social-link:active {
-    background: #ffffff38;
-}
 
 @media (prefers-reduced-motion: reduce) {
     .sidebar-social-link:active { transform: none; }
@@ -640,9 +603,6 @@ h2 {
     max-width: 640px;
 }
 
-html[data-theme="dark"] .card {
-    box-shadow: none;
-}
 
 .settings-section.active .card {
     animation: cardEntrance 600ms var(--md-sys-motion-easing-emphasized-decelerate) both;
@@ -674,7 +634,7 @@ html[data-theme="dark"] .card {
 label {
     display: block;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
     margin-bottom: 8px;
     color: var(--md-sys-color-on-surface-variant);
     text-transform: none;
@@ -736,15 +696,6 @@ textarea {
     --dd-easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-html[data-theme="dark"] {
-    --dd-border: #8B8F98;
-    --dd-border-hover: #E2E4EB;
-    --dd-border-open: #6DB3F0;
-    --dd-menu-bg: #1E2130;
-    --dd-option-hover: #2E3038;
-    --dd-option-active-text: #6DB3F0;
-    --dd-option-active-bg: #1E3148;
-}
 
 .nju-dropdown {
     position: relative;
@@ -870,9 +821,9 @@ html[data-theme="dark"] {
 
 /* ── Divider ───────────────────────────────────────────────────── */
 .divider {
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--md-sys-color-primary);
+    font-size: 18px;
+    font-weight: 600;
+    color: #1A1B21;
     margin: 20px 0 10px;
     letter-spacing: -0.2px;
     text-transform: none;
@@ -964,10 +915,10 @@ html[data-theme="dark"] {
 
 /* Switch — Hover state layer */
 .slider:hover {
-    border-color: var(--md-sys-color-on-surface);
+    border-color: var(--md-sys-color-outline);
 }
 .slider:hover:before {
-    background-color: var(--md-sys-color-on-surface);
+    background-color: var(--md-sys-color-outline);
 }
 
 /* Switch — Focus state */
@@ -1096,10 +1047,6 @@ input:checked:active + .slider:before {
     transform: scale(1.15);
 }
 
-html[data-theme="dark"] .color-chip,
-html[data-theme="dark"] .color-picker {
-    background: var(--md-sys-color-surface-container);
-}
 
 /* ── Data Manager ──────────────────────────────────────────────── */
 .data-manager-controls {
@@ -1285,9 +1232,6 @@ html[data-theme="dark"] .color-picker {
     line-height: 1.4;
 }
 
-html[data-theme="dark"] .hint-text {
-    color: #9ca3af;
-}
 
 /* ── Modal (Container Transform) ───────────────────────────────── */
 .nju-modal-overlay {
@@ -1567,7 +1511,7 @@ code {
 .about-profile-links a {
     color: var(--md-sys-color-primary);
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 500;
     text-decoration: none;
 }
 
@@ -1583,7 +1527,7 @@ code {
 
 .tutorial-step {
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--md-sys-color-on-surface);
     line-height: 1.7;
     margin: 0;
@@ -1733,4 +1677,740 @@ code {
 
 .floating-field:focus-within > .field-label {
     color: var(--md-sys-color-primary);
+}
+
+/* ── MyBlog Learning UI Alignment (options page) ─────────────────── */
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) {
+    --ink: #1A1B21;
+    --ink-muted: rgba(26, 27, 33, .66);
+    --md-sys-color-on-surface: #1A1B21;
+    --md-sys-color-on-surface-variant: rgba(26, 27, 33, .66);
+}
+
+.akari-layout {
+    padding: 16px;
+    gap: 24px;
+}
+
+.sidebar {
+    width: 264px;
+    flex: 0 0 264px;
+    height: calc(100dvh - 32px);
+    padding: 0 10px 16px;
+    border-radius: 24px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, .66);
+    box-shadow: none;
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 24px 10px;
+    border-bottom: 0;
+}
+
+.sidebar-brand-mark {
+    display: grid;
+    place-items: center;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    box-shadow: none;
+}
+
+.sidebar-brand-mark img {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    object-fit: cover;
+}
+
+.sidebar-brand-copy {
+    display: grid;
+    min-width: 0;
+    gap: 0;
+}
+
+.logo {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -.04em;
+    line-height: 1.25;
+    color: #1A1B21;
+}
+
+.version {
+    font-size: 12px;
+    font-weight: 400;
+    color: rgba(26, 27, 33, .66);
+    margin-top: 1px;
+}
+
+.nav-menu {
+    padding: 16px 4px;
+    gap: 4px;
+}
+
+.nav-group-header {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .04em;
+    color: rgba(26, 27, 33, .52);
+    padding: 12px 16px 4px;
+}
+
+.nav-item {
+    min-height: 46px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    color: rgba(26, 27, 33, .84);
+    font-size: 14px;
+    font-weight: 500;
+    background: transparent;
+    box-shadow: none;
+}
+
+.nav-item:hover {
+    border-color: rgba(255, 255, 255, .52);
+    background: rgba(255, 255, 255, .22);
+    color: #1A1B21;
+}
+
+.nav-item.active {
+    border-color: rgba(255, 255, 255, .78);
+    background: rgba(255, 255, 255, .46);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .78), 0 8px 20px rgba(26, 27, 33, .1);
+    color: #1A1B21;
+    font-weight: 600;
+}
+
+.nav-item.active:hover {
+    filter: none;
+    background: rgba(255, 255, 255, .54);
+}
+
+.nav-icon {
+    width: 20px;
+    height: 20px;
+    transform: none;
+}
+
+.nav-item:hover .nav-icon,
+.nav-item.active .nav-icon {
+    transform: none;
+}
+
+.sidebar-footer {
+    padding: 16px 6px 2px;
+    border-top: 0;
+    gap: 12px;
+}
+
+/* Unified P2 liquid-glass capsule buttons (options page only, matches MyBlog "导出 PDF") */
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) :is(
+    .btn-save,
+    .btn-small,
+    .btn-sync,
+    .about-link-button,
+    .color-chip,
+    .color-picker,
+    .sidebar-social-link
+) {
+    border: 1px solid var(--glass-edge, rgba(255, 255, 255, .66));
+    border-radius: 999px;
+    background: var(--glass-highlight, linear-gradient(135deg, rgba(255, 255, 255, .24), transparent 46%, rgba(255, 255, 255, .08))), rgba(249, 249, 255, .32);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .74);
+    backdrop-filter: blur(24px) saturate(145%);
+    -webkit-backdrop-filter: blur(24px) saturate(145%);
+    color: #1A1B21;
+    font-size: 14px;
+    font-weight: 500;
+    transition: background-color 180ms cubic-bezier(.2, 0, 0, 1),
+                border-color 180ms cubic-bezier(.2, 0, 0, 1),
+                transform 140ms cubic-bezier(.2, 0, 0, 1);
+}
+
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) :is(.btn-save, .btn-small, .btn-sync, .about-link-button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 20px;
+}
+
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) #save-all-btn {
+    width: 100%;
+    min-height: 48px;
+}
+
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) :is(.btn-save, .btn-small, .btn-sync, .about-link-button, .color-chip, .sidebar-social-link):hover:not(:disabled) {
+    background: var(--glass-highlight, linear-gradient(135deg, rgba(255, 255, 255, .24), transparent 46%, rgba(255, 255, 255, .08))), rgba(249, 249, 255, .48);
+    border-color: rgba(255, 255, 255, .82);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .84);
+    color: #1A1B21;
+    filter: none;
+    transform: none;
+}
+
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) :is(.btn-save, .btn-small, .btn-sync, .about-link-button, .color-chip, .sidebar-social-link):active:not(:disabled) {
+    transform: scale(.98);
+    filter: none;
+}
+
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .btn-danger {
+    color: #b3261e;
+    border-color: rgba(179, 38, 30, .28);
+}
+
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .btn-danger:hover:not(:disabled) {
+    color: #b3261e;
+    border-color: rgba(179, 38, 30, .46);
+    background: var(--glass-highlight, linear-gradient(135deg, rgba(255, 255, 255, .24), transparent 46%, rgba(255, 255, 255, .08))), rgba(255, 238, 236, .48);
+}
+
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .color-chip {
+    min-height: 40px;
+    padding: 0 16px;
+    font-size: 13px;
+}
+
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .color-chip.active {
+    border-color: var(--md-sys-color-primary);
+    box-shadow: inset 0 0 0 1px var(--md-sys-color-primary);
+    background: var(--glass-highlight, linear-gradient(135deg, rgba(255, 255, 255, .24), transparent 46%, rgba(255, 255, 255, .08))), rgba(249, 249, 255, .52);
+}
+
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .color-picker {
+    min-height: 40px;
+    padding: 0 14px 0 8px;
+    font-size: 13px;
+}
+
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .sidebar-social-link {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+}
+
+/* Open-canvas right pane clarity (matches MyBlog reading view) */
+.akari-content {
+    scrollbar-width: none;
+}
+.akari-content::-webkit-scrollbar {
+    display: none;
+}
+
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .settings-section .toggle-info .label,
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .settings-section .label {
+    color: #1A1B21;
+    font-weight: 500;
+    font-size: 15px;
+}
+
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .settings-section .hint-text {
+    color: rgba(26, 27, 33, .66);
+    font-weight: 400;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .settings-section .toggle-group {
+    border-bottom: 0;
+    padding: 16px 0;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .settings-section .toggle-group:last-child {
+    border-bottom: 0;
+}
+
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown-trigger {
+    border-color: rgba(26, 27, 33, .28);
+    border-radius: 10px;
+    background: transparent;
+    color: #1A1B21;
+    font-size: 15px;
+    font-weight: 500;
+}
+
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown-trigger:hover {
+    border-color: rgba(26, 27, 33, .52);
+}
+
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown.open .nju-dropdown-trigger {
+    border-color: var(--md-sys-color-primary);
+}
+
+
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .settings-section > .card,
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .settings-section > .card-stack > .card {
+    margin-bottom: 16px;
+}
+
+/* ── Round 4 Polish: modal scrollbar, MyBlog dropdown & switch, color popover, about, black labels ── */
+.nju-modal-body {
+    scrollbar-width: none;
+}
+.nju-modal-body::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+/* Secret write-only status text */
+.secret-status {
+    margin: -10px 4px 0;
+    font-size: 12px;
+    font-weight: 400;
+    color: rgba(26, 27, 33, .58);
+}
+.secret-status.is-saved {
+    color: var(--md-sys-color-primary);
+}
+
+/* About page stacked layout & button links */
+.about-profile-links,
+.about-mail-action {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+}
+.about-action-link {
+    text-decoration: none;
+}
+
+/* Label "界面字体" and options form labels use crisp black ink */
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .settings-section label:not(.md3-field-label),
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) label[for="ui-font-family"] {
+    color: #1A1B21;
+    font-weight: 500;
+}
+
+/* MyBlog search-aligned MD3 outlined dropdown menu */
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown-trigger {
+    min-height: 56px;
+    height: 56px;
+    padding: 12px 16px;
+    border: 1px solid rgba(26, 27, 33, .28);
+    border-radius: 10px;
+    background: transparent;
+    color: #1A1B21;
+    font-size: 15px;
+    font-weight: 500;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown-trigger:hover {
+    border-color: rgba(26, 27, 33, .52);
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown.open .nju-dropdown-trigger {
+    border: 2px solid var(--md-sys-color-primary);
+    padding: 11px 15px;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown-menu {
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    width: 100%;
+    padding: 8px 0;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, .66);
+    background: color-mix(in srgb, var(--md-sys-color-primary-container, #e6e8f6) 86%, rgba(249, 249, 255, .9));
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    box-shadow: 0 10px 28px rgba(20, 33, 43, .14);
+    transform: none;
+    opacity: 1;
+    transition: none;
+    scrollbar-width: none;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown-menu::-webkit-scrollbar {
+    display: none;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown[data-placement="above"] .nju-dropdown-menu {
+    top: auto;
+    bottom: calc(100% + 4px);
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown-menu[data-motion] {
+    overflow: hidden;
+    will-change: height, opacity;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown-menu[data-motion="closing"] {
+    pointer-events: none;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown-menu[hidden] {
+    display: none !important;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown-menu li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 12px 16px;
+    color: #1A1B21;
+    font-size: 14px;
+    font-weight: 500;
+    background: transparent;
+    transition: background 100ms linear;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown-menu li:hover,
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown-menu li:focus-visible {
+    outline: 0;
+    background: color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent);
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown-menu li.active {
+    color: var(--md-sys-color-primary);
+    font-weight: 600;
+    background: transparent;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown-check {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    opacity: 0;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown-menu li.active .nju-dropdown-check {
+    opacity: 1;
+}
+
+/* MyBlog md3-switch aligned toggles (track 52x32, handle 16->24 with check icon, 40x40 soft state layer) */
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 52px;
+    height: 48px;
+    flex: 0 0 52px;
+    margin: 0;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch input {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch .slider {
+    position: relative;
+    inset: auto;
+    display: block;
+    width: 52px;
+    height: 32px;
+    border: 2px solid rgba(26, 27, 33, .56);
+    border-radius: 999px;
+    background: rgba(249, 249, 255, .55);
+    transition: background 180ms cubic-bezier(.2, 0, 0, 1), border-color 180ms cubic-bezier(.2, 0, 0, 1);
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch .slider::before {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    width: 16px;
+    height: 16px;
+    transform: none;
+    border-radius: 50%;
+    background: rgba(26, 27, 33, .56);
+    transition: width 180ms cubic-bezier(.2, 0, 0, 1),
+                height 180ms cubic-bezier(.2, 0, 0, 1),
+                left 180ms cubic-bezier(.2, 0, 0, 1),
+                top 180ms cubic-bezier(.2, 0, 0, 1),
+                background 180ms cubic-bezier(.2, 0, 0, 1);
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch .slider::after {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: -6px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--md-sys-color-primary);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms cubic-bezier(.2, 0, 0, 1), left 180ms cubic-bezier(.2, 0, 0, 1);
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch .switch-check {
+    position: absolute;
+    left: 26px;
+    top: 6px;
+    width: 16px;
+    height: 16px;
+    color: var(--md-sys-color-primary);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms cubic-bezier(.2, 0, 0, 1);
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch input:checked + .slider {
+    border-color: var(--md-sys-color-primary);
+    background: var(--md-sys-color-primary);
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch input:checked + .slider::before {
+    left: 22px;
+    top: 2px;
+    width: 24px;
+    height: 24px;
+    transform: none;
+    background: var(--md-sys-color-on-primary, #fff);
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch input:checked + .slider::after {
+    left: 14px;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch input:checked + .slider .switch-check {
+    opacity: 1;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch input:hover + .slider,
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch .slider:hover {
+    border-color: rgba(26, 27, 33, .56);
+    filter: none;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch input:hover + .slider::before,
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch .slider:hover::before {
+    background: rgba(26, 27, 33, .56);
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch input:checked:hover + .slider,
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch input:checked + .slider:hover {
+    border-color: var(--md-sys-color-primary);
+    background: var(--md-sys-color-primary);
+    filter: none;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch input:checked:hover + .slider::before,
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch input:checked + .slider:hover::before {
+    background: var(--md-sys-color-on-primary, #fff);
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch input:hover + .slider::after,
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch input:focus-visible + .slider::after {
+    opacity: .08;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch input:active + .slider::after {
+    opacity: .12;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch input:active + .slider::before,
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch input:checked:active + .slider::before {
+    width: 24px;
+    height: 24px;
+    top: 2px;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .switch input:focus-visible + .slider {
+    box-shadow: none;
+    outline: 3px solid var(--md-sys-color-primary);
+    outline-offset: 4px;
+}
+
+/* Custom glass HSV color picker popover */
+.custom-color-wrap {
+    position: relative;
+    display: inline-flex;
+}
+.color-chip-custom .dot {
+    border: 1px solid rgba(255, 255, 255, .72);
+    box-sizing: border-box;
+}
+.color-popover {
+    position: absolute;
+    z-index: 120;
+    top: calc(100% + 10px);
+    left: 0;
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 18px;
+    width: 246px;
+}
+.color-popover[hidden] {
+    display: none !important;
+}
+.color-sv-canvas {
+    display: block;
+    width: 220px;
+    height: 140px;
+    border-radius: 10px;
+    cursor: crosshair;
+    touch-action: none;
+}
+.color-hue-canvas {
+    display: block;
+    width: 220px;
+    height: 16px;
+    border-radius: 999px;
+    cursor: ew-resize;
+    touch-action: none;
+}
+.color-popover-footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.color-popover-preview {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .78);
+}
+.color-hex-input {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid rgba(26, 27, 33, .22);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .45);
+    color: #1A1B21;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 500;
+    outline: none;
+}
+.color-hex-input:focus {
+    border-color: var(--md-sys-color-primary);
+    padding: 0 10px;
+    border-width: 1px;
+    box-shadow: 0 0 0 1px var(--md-sys-color-primary);
+}
+
+/* ── Round 5 Fixes: MyBlog select notch, white menu, compact toggle gap, no link underline ── */
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .about-profile-links a.about-action-link,
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .about-profile-links a.about-action-link:hover,
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .about-profile-links a.about-action-link:focus-visible,
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) a.about-action-link,
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) a.about-action-link:hover {
+    text-decoration: none !important;
+}
+
+/* Tighten spacing in toggle groups */
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .settings-section .toggle-group {
+    padding: 8px 0 !important;
+}
+
+/* MyBlog md3-select outlined fieldset notch */
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown.md3-select {
+    position: relative;
+    min-width: 0;
+    margin-top: 10px;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown.md3-select .md3-select-outline {
+    position: absolute;
+    inset: -8px 0 0;
+    margin: 0;
+    padding: 0 12px;
+    min-width: 0;
+    border: 1px solid rgba(26, 27, 33, .42);
+    border-radius: 10px;
+    pointer-events: none;
+    background: transparent;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown.md3-select .md3-select-outline legend {
+    display: block;
+    width: auto;
+    height: 16px;
+    padding: 0 4px;
+    margin: 0;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+    color: rgba(26, 27, 33, .66);
+    white-space: nowrap;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown.md3-select:hover .md3-select-outline {
+    border-color: rgba(26, 27, 33, .66);
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown.md3-select.open .md3-select-outline,
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown.md3-select:focus-within .md3-select-outline {
+    border: 2px solid var(--md-sys-color-primary);
+    padding-inline: 11px;
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown.md3-select.open .md3-select-outline legend,
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown.md3-select:focus-within .md3-select-outline legend {
+    color: var(--md-sys-color-primary);
+}
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown.md3-select .nju-dropdown-trigger,
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown.md3-select.open .nju-dropdown-trigger {
+    border: 0 !important;
+    padding: 12px 16px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+/* Options section layout rules (previously co-located with material-laboratory.css) */
+body:has(#section-personalize.active) > .container {
+    position: relative;
+    z-index: 1;
+    background: transparent;
+    height: 100dvh;
+    min-height: 0;
+    padding-bottom: 0;
+}
+body:has(#section-personalize.active) > .container.akari-layout {
+    padding-top: 16px;
+    padding-bottom: 16px;
+}
+body:has(#section-personalize.active) .akari-content,
+body:has(#section-personalize.active) .content {
+    min-height: 0;
+    min-width: 0;
+    overflow-y: auto;
+    background: transparent;
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+    padding-top: 24px;
+    padding-bottom: 24px;
+    scroll-padding: 24px;
+}
+#section-personalize.active {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+    padding: 0 !important;
+}
+#section-personalize > .card,
+.settings-section:not(#section-personalize) > .card,
+.settings-section:not(#section-personalize) > .card-stack {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 760px !important;
+    min-width: 0;
+}
+#section-personalize > .card,
+.settings-section:not(#section-personalize) > .card,
+.settings-section:not(#section-personalize) > .card-stack > .card {
+    padding: 24px 0 !important;
+}
+#section-personalize .card > .divider:first-child,
+.settings-section:not(#section-personalize) > .card > .divider:first-child,
+.settings-section:not(#section-personalize) > .card-stack > .card > .divider:first-child {
+    margin-top: 0;
+}
+#section-personalize .toggle-group {
+    gap: 20px;
+}
+#section-personalize [hidden] {
+    display: none !important;
+}
+.settings-section:not(#section-personalize) > .card-stack > .card {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none !important;
+    min-width: 0;
+}
+
+/* Uniform crisp white dropdown menu surface; only the active option gets theme accent */
+html[data-nju-material-page="extension"]:not(:has(.message-shell)) .nju-dropdown-menu {
+    background: rgba(255, 255, 255, .94) !important;
+    border: 1px solid rgba(255, 255, 255, .9) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 12px 32px rgba(20, 33, 43, .14) !important;
+    backdrop-filter: blur(20px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
 }

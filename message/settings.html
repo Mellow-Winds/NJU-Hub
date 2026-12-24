@@ -3,50 +3,145 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>消息订阅设置 · NJU-Hub</title>
+    <title>消息订阅 · NJU-Hub</title>
     <link rel="stylesheet" href="../options/options.css">
     <link rel="stylesheet" href="../scripts/material-global.css">
+    <link rel="stylesheet" href="../scripts/liquid-glass.css">
     <link rel="stylesheet" href="message.css">
 </head>
-<body>
-<main class="message-shell settings-section active">
-    <header><a class="btn-small ripple-container message-header-link" data-nju-ripple href="../options/options.html" aria-label="返回插件设置">← 插件设置</a></header>
-    <section class="card">
-        <h1>消息订阅</h1>
-        <form id="settings-form">
-            <fieldset id="fields" disabled>
-                <label class="message-field"><span>Resend API Key</span><input id="api-key" type="password" required autocomplete="off" spellcheck="false" aria-describedby="key-hint"></label>
-                <p class="hint-text" id="key-hint">仅保存在本地，仅向 Resend 官方接口发送用于鉴权。</p>
-                <label class="message-field"><span>我的邮箱</span><input id="self-email" type="email" required autocomplete="email" aria-describedby="email-hint"></label>
-                <p class="hint-text" id="email-hint">请填写注册 Resend 时使用的邮箱，仅支持发送给自己。</p>
-                <p class="mail-warning">请勿使用学校 edu.cn 邮箱，邮件可能被拒收或退回。建议使用自己的 QQ 邮箱或其他个人邮箱注册 Resend。</p>
-                <label class="message-field"><span>发件人显示名</span><input id="from-name" type="text" maxlength="80" value="NJU-Hub 消息订阅"></label>
-                <p class="hint-text">发件地址固定为 onboarding@resend.dev</p>
-                <label class="message-field"><span>称呼</span><input id="nickname" type="text" maxlength="80" placeholder="同学"></label>
-                <div class="actions"><button class="btn-save ripple-container" data-nju-ripple type="submit">保存配置</button><button class="btn-small ripple-container" data-nju-ripple id="test-send" type="button">保存并发送测试邮件</button></div>
-            </fieldset>
-        </form>
-        <section class="message-help" aria-labelledby="message-help-title">
-            <h2 id="message-help-title">帮助</h2>
-            <p class="mail-warning">请勿使用学校 edu.cn 邮箱注册 Resend 或收信，邮件可能被拒收或退回。建议使用自己的 QQ 邮箱或其他个人邮箱。</p>
-            <ol>
-                <li>注册 <a href="https://resend.com/signup" target="_blank" rel="noopener noreferrer">Resend</a>，在 <a href="https://resend.com/api-keys" target="_blank" rel="noopener noreferrer">API Keys</a> 创建有发送权限的密钥。</li>
-                <li>填写该账号的注册邮箱，保存并发送测试邮件。</li>
-                <li>选中网页文字，右键选择“加入 NJU-Hub 消息订阅”。</li>
-            </ol>
-            <p>共享测试发件地址无需验证域名，仅可发送到自己的 Resend 注册邮箱。插件无法提前核验邮箱归属，发送时由 Resend 校验。</p>
-            <p>API Key 不经 NJU-Hub 中转；确认发送后，主题、正文、本人邮箱及预约时间会直接交给 Resend 处理。本地存储不是加密保险箱，请使用专用发送密钥。</p>
-            <p>来源链接默认不附上；开启后，邮件含“点击跳转来源”。发送前请检查链接是否包含私人参数。</p>
-            <p>支持未来 30 天内预约，提交成功后由 Resend 执行。可在 <a href="https://resend.com/emails" target="_blank" rel="noopener noreferrer">Resend 控制台</a> 核实投递、调整或取消预约。额度以控制台为准。</p>
-            <button class="btn-small ripple-container" data-nju-ripple type="button" id="review-consent">重新查看隐私声明</button>
+<body class="message-settings-body">
+<div class="message-shell message-settings-shell akari-layout">
+    <nav class="sidebar message-sidebar" data-liquid-glass="capsule" aria-label="消息订阅导航">
+        <div class="sidebar-header message-sidebar-header">
+            <a class="message-back-btn" data-liquid-glass="circle" href="../options/options.html" aria-label="返回插件设置" title="返回插件设置">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg>
+            </a>
+            <div class="sidebar-brand-copy">
+                <div class="logo">消息订阅</div>
+                <div class="version">Resend 本地配置</div>
+            </div>
+        </div>
+        <ul class="nav-menu message-nav-list" role="tablist" aria-label="消息订阅分区">
+            <li class="message-nav-row">
+                <button type="button" class="nav-item message-nav-item active" role="tab" aria-selected="true" aria-controls="panel-config" data-panel-target="panel-config" data-liquid-glass="capsule">
+                    <svg class="nav-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1Z"/></svg>
+                    <span>配置</span>
+                </button>
+            </li>
+            <li class="message-nav-row">
+                <button type="button" class="nav-item message-nav-item" role="tab" aria-selected="false" aria-controls="panel-drafts" data-panel-target="panel-drafts">
+                    <svg class="nav-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+                    <span>未发送草稿</span>
+                    <span class="nav-count" id="draft-count" hidden>0</span>
+                </button>
+            </li>
+            <li class="message-nav-row">
+                <button type="button" class="nav-item message-nav-item" role="tab" aria-selected="false" aria-controls="panel-help" data-panel-target="panel-help">
+                    <svg class="nav-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+                    <span>帮助</span>
+                </button>
+            </li>
+        </ul>
+        <div class="sidebar-footer message-sidebar-footer">
+            <a class="message-sidebar-link" href="https://resend.com/emails" target="_blank" rel="noopener noreferrer" data-liquid-glass="capsule">Resend 控制台</a>
+        </div>
+    </nav>
+
+    <main class="content akari-content message-canvas">
+        <section id="panel-config" class="message-panel active" role="tabpanel" aria-label="配置">
+            <form id="settings-form" class="message-form">
+                <fieldset id="fields" class="message-form-fieldset" disabled>
+                    <div class="message-group">
+                        <div class="divider">Resend 凭据</div>
+                        <div class="form-row">
+                            <div class="md3-field md3-field--has-toggle">
+                                <input id="api-key" type="password" autocomplete="new-password" spellcheck="false" placeholder=" " aria-describedby="api-key-status key-hint">
+                                <label class="md3-field-label" for="api-key">Resend API Key</label>
+                                <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>Resend API Key</span></legend></fieldset>
+                                <button type="button" class="md3-toggle-pw" data-toggle-pw="api-key" aria-label="显示密码" aria-pressed="false">
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </button>
+                            </div>
+                            <div class="field-meta">
+                                <span class="secret-status" id="api-key-status">未配置</span>
+                                <span class="field-hint" id="key-hint">仅本地保存，直连官方接口</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="message-group">
+                        <div class="divider">收发信息</div>
+                        <div class="form-row">
+                            <div class="md3-field">
+                                <input id="self-email" type="email" required autocomplete="email" placeholder=" " aria-describedby="email-hint">
+                                <label class="md3-field-label" for="self-email">我的邮箱</label>
+                                <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>我的邮箱</span></legend></fieldset>
+                            </div>
+                            <p class="field-hint" id="email-hint">Resend 注册邮箱，仅发送给自己 <span class="mail-warning-inline">· 勿用 edu.cn 邮箱</span></p>
+                        </div>
+
+                        <div class="form-row-grid">
+                            <div class="form-row">
+                                <div class="md3-field">
+                                    <input id="from-name" type="text" maxlength="80" value="NJU-Hub 消息订阅" placeholder=" " aria-describedby="from-hint">
+                                    <label class="md3-field-label" for="from-name">发件人显示名</label>
+                                    <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>发件人显示名</span></legend></fieldset>
+                                </div>
+                                <p class="field-hint" id="from-hint">发件地址固定为 onboarding@resend.dev</p>
+                            </div>
+                            <div class="form-row">
+                                <div class="md3-field">
+                                    <input id="nickname" type="text" maxlength="80" placeholder=" ">
+                                    <label class="md3-field-label" for="nickname">称呼</label>
+                                    <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>称呼</span></legend></fieldset>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="actions message-actions">
+                        <button class="message-btn message-btn--primary ripple-container" data-nju-ripple data-liquid-glass="capsule" type="submit">保存配置</button>
+                        <button class="message-btn ripple-container" data-nju-ripple data-liquid-glass="capsule" id="test-send" type="button">保存并发送测试邮件</button>
+                    </div>
+                </fieldset>
+            </form>
         </section>
-    </section>
-    <section class="card drafts-section"><h2>未发送草稿</h2><div id="draft-list" aria-live="polite">加载中…</div></section>
-</main>
+
+        <section id="panel-drafts" class="message-panel drafts-section" role="tabpanel" aria-labelledby="drafts-title" hidden>
+            <div class="divider" id="drafts-title">未发送草稿</div>
+            <div id="draft-list" class="draft-list" aria-live="polite">加载中…</div>
+        </section>
+
+        <section id="panel-help" class="message-panel" role="tabpanel" aria-labelledby="message-help-title" hidden>
+            <div class="message-help">
+                <div class="divider" id="message-help-title">快速上手</div>
+                <p class="help-warning">请勿使用学校 edu.cn 邮箱注册 Resend 或收信，邮件可能被拒收或退回。建议使用 QQ 邮箱或其他个人邮箱。</p>
+                <ol class="help-steps">
+                    <li>注册 <a href="https://resend.com/signup" target="_blank" rel="noopener noreferrer">Resend</a>，在 <a href="https://resend.com/api-keys" target="_blank" rel="noopener noreferrer">API Keys</a> 创建发送密钥。</li>
+                    <li>填写同一注册邮箱，保存并发送测试邮件。</li>
+                    <li>选中网页文字，右键「加入 NJU-Hub 消息订阅」。</li>
+                </ol>
+
+                <div class="divider help-divider">隐私与限制</div>
+                <ul class="help-notes">
+                    <li>发件地址固定为 onboarding@resend.dev，仅可发送到自己的 Resend 注册邮箱，发送时由 Resend 校验归属。</li>
+                    <li>API Key 仅保存在本地浏览器，不经 NJU-Hub 中转；确认发送后，主题、正文、邮箱及预约时间直交 Resend 处理。本地存储并非加密保险箱，请使用专用发送密钥。</li>
+                    <li>来源链接默认不附上；开启前请确认链接不含私人参数。</li>
+                    <li>支持未来 30 天内预约，投递状态与取消预约请前往 <a href="https://resend.com/emails" target="_blank" rel="noopener noreferrer">Resend 控制台</a> 操作。</li>
+                </ul>
+
+                <div class="actions message-actions">
+                    <button class="message-btn ripple-container" data-nju-ripple data-liquid-glass="capsule" type="button" id="review-consent">重新查看隐私声明</button>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
 <script src="../options/material-color-utils.js"></script>
 <script src="../scripts/seasonal-background.js"></script>
 <script src="../scripts/material-global.js"></script>
 <script src="../scripts/nju-dropdown.js"></script>
+<script type="module" src="../scripts/liquid-glass.js"></script>
 <script src="templates.js"></script>
 <script src="page.js"></script>
 <script src="settings.js"></script>

@@ -1,6 +1,5 @@
 /* Layout and wallpaper backing are active only in personalization. */
-html[data-nju-owned]{--personalize-blur:24px;--personalize-opacity:68%;--personalize-backing:rgba(249,249,255,.38)}
-html[data-theme="dark"]{--personalize-backing:rgba(12,16,26,.52)}
+html[data-nju-owned]{--personalize-blur:24px;--personalize-opacity:42%;--personalize-backing:rgba(249,249,255,.38)}
 body:has(#section-personalize.active)::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:linear-gradient(var(--personalize-backing),var(--personalize-backing)),var(--personalize-wallpaper-image,none);background-size:cover;background-position:center}
 body:has(#section-personalize.active)>.container{position:relative;z-index:1;background:transparent;height:100dvh;min-height:0;padding-bottom:0}
 body:has(#section-personalize.active)>.container.akari-layout{padding-top:14px;padding-bottom:14px}
@@ -12,18 +11,6 @@ body:has(#section-personalize.active) .akari-content{background:transparent;anim
 #section-personalize .toggle-group{gap:20px}
 #section-personalize [hidden]{display:none!important}
 
-/* The photograph is a preview, not another material surface. */
-#section-personalize .wallpaper-picker{display:flex;flex-direction:column;gap:12px}
-#section-personalize .wallpaper-settings{display:block}
-html[data-theme="dark"] #section-personalize .wallpaper-settings{display:none!important}
-#section-personalize .wallpaper-preview{position:relative;display:flex;align-items:center;justify-content:center;min-height:128px;height:clamp(128px,16vw,180px);flex-shrink:0;overflow:hidden;border-radius:18px;background:linear-gradient(135deg,var(--md-sys-color-primary-container),var(--md-sys-color-surface-container-high));background-size:cover;background-position:center}
-#section-personalize .wallpaper-preview-scrim{position:absolute;inset:0;background:linear-gradient(135deg,#0f172a19,#0f172a55);pointer-events:none}
-#section-personalize .wallpaper-preview-label{position:relative;padding:7px 12px;border-radius:999px;background:#0f172a99;color:white;font-size:13px;font-weight:700}
-#section-personalize .wallpaper-actions{display:flex;gap:10px;flex-wrap:wrap}
-#section-personalize .wallpaper-actions button{margin:0}
-#section-personalize .wallpaper-clear-btn{color:var(--md-sys-color-error);background:var(--md-sys-color-error-container)}
-#section-personalize .wallpaper-status{margin:0;min-height:1.5em}
-#ui-wallpaper-input{display:none}
 
 /* Scroll through the complete last card; keep the viewport's bottom unobstructed. */
 body:has(#section-personalize.active) .content{min-height:0;min-width:0;overflow-y:auto;padding-top:24px;padding-bottom:24px;scroll-padding:24px}
@@ -47,7 +34,7 @@ body:has(#section-personalize.active) .content{min-height:0;min-width:0;overflow
 }
 .settings-section:not(#section-personalize) > .card,
 .settings-section:not(#section-personalize) > .card-stack > .card{
-    padding:24px!important;
+    padding:24px 0!important;
 }
 .settings-section:not(#section-personalize) > .card > .divider:first-child,
 .settings-section:not(#section-personalize) > .card-stack > .card > .divider:first-child{
@@ -60,76 +47,15 @@ body:has(#section-personalize.active) .content{min-height:0;min-width:0;overflow
     min-width:0;
 }
 
-/* Text fields get a contained surface so wallpaper cannot compete with
-   labels or entered values. The surface is inherited from the enclosing
-   material card, so it never introduces a mismatched inner color. */
-.settings-section:not(#section-personalize) .form-group:has(> .floating-field){
-    box-sizing:border-box;
-    --nju-field-label-fill:var(--md-sys-color-surface-container-lowest,#f9f9ff);
-    padding:12px;
-    border:1px solid var(--nju-global-border,var(--md-sys-color-outline-variant,#ccd3da));
-    border-radius:16px;
-    background:var(--nju-card-surface,var(--md-sys-color-surface-container-lowest,#f9f9ff));
-    box-shadow:0 6px 16px rgba(20,33,43,.08);
-}
-.settings-section:not(#section-personalize) .field-group-stack{
-    box-sizing:border-box;
-    padding:12px;
-    border:1px solid var(--nju-global-border,var(--md-sys-color-outline-variant,#ccd3da));
-    border-radius:16px;
-    background:var(--nju-card-surface,var(--md-sys-color-surface-container-lowest,#f9f9ff));
-    box-shadow:0 6px 16px rgba(20,33,43,.08);
-}
-.settings-section:not(#section-personalize) .field-group-stack > .form-group{
-    margin-bottom:12px;
-    padding:0!important;
-    border:0!important;
-    border-radius:0;
-    background:transparent!important;
-    box-shadow:none!important;
-}
-.settings-section:not(#section-personalize) .field-group-stack > .form-group:last-child{
-    margin-bottom:0;
-}
-.settings-section:not(#section-personalize) .form-group:has(> .floating-field) .floating-field input,
-.settings-section:not(#section-personalize) .form-group:has(> .floating-field) .floating-field textarea{
-    background:transparent!important;
-}
-.settings-section:not(#section-personalize) .form-group:has(> .floating-field) .floating-field > .field-label{
-    background:var(--nju-field-label-fill,var(--nju-card-surface,var(--md-sys-color-surface-container-lowest,#f9f9ff)));
-    padding-inline:7px;
-    border-radius:4px;
-    background-clip:padding-box;
-    z-index:1;
-}
-html[data-nju-global-mode="liquid-glass"] .settings-section:not(#section-personalize) .form-group:has(> .floating-field){
-    backdrop-filter:blur(var(--nju-global-blur,24px)) saturate(145%);
-    -webkit-backdrop-filter:blur(var(--nju-global-blur,24px)) saturate(145%);
-}
-html[data-nju-global-mode="liquid-glass"] .settings-section:not(#section-personalize) .field-group-stack{
-    backdrop-filter:blur(var(--nju-global-blur,24px)) saturate(145%);
-    -webkit-backdrop-filter:blur(var(--nju-global-blur,24px)) saturate(145%);
-}
-html[data-nju-global-mode="enhanced"] .settings-section:not(#section-personalize) .form-group:has(> .floating-field) .floating-field > .field-label{
-    --nju-field-label-fill:#f7f9fc;
-    background:var(--nju-field-label-fill)!important;
-}
-html[data-nju-global-mode="liquid-glass"] .settings-section:not(#section-personalize) .form-group:has(> .floating-field) .floating-field > .field-label{
-    /* The label is the deliberate opaque mask that breaks the outline. */
-    --nju-field-label-fill:#f9f9ff;
-    background:var(--nju-field-label-fill)!important;
-}
-html[data-nju-mode="liquid-glass"] .sidebar{background:color-mix(in srgb,#f9f9ff 34%,transparent);border-color:#ffffff9c;backdrop-filter:blur(var(--personalize-blur,24px)) saturate(135%);-webkit-backdrop-filter:blur(var(--personalize-blur,24px)) saturate(135%);box-shadow:0 18px 42px #14212b24,inset 0 1px 0 #ffffffb8,inset 1px 0 0 #ffffff45}
+/* Inputs sit directly on the enclosing open canvas — sidebar glass is owned by liquid-glass.css. */
 html[data-nju-mode="liquid-glass"] .nav-item.active{background:#ffffff52;color:var(--md-sys-color-on-surface);box-shadow:inset 0 1px 0 #ffffff8c,0 8px 20px #14212b18;filter:none}
 html[data-nju-mode="liquid-glass"] .nav-item:hover{background:#ffffff38;color:var(--md-sys-color-on-surface)}
-html[data-nju-mode="enhanced"] .settings-section#section-personalize > .card,
 html[data-nju-mode="liquid-glass"] .settings-section#section-personalize > .card,
-html[data-nju-mode="enhanced"] .settings-section#section-personalize #material-laboratory .lab-card,
-html[data-nju-mode="liquid-glass"] .settings-section#section-personalize #material-laboratory .lab-card{position:relative;z-index:1}
-html[data-nju-mode="enhanced"] .settings-section#section-personalize > .card,
-html[data-nju-mode="enhanced"] .settings-section#section-personalize #material-laboratory .lab-card{background:#f6f8fb;border:1px solid #70818d;box-shadow:0 16px 36px #17222d24}
-html[data-nju-mode="liquid-glass"] .settings-section#section-personalize > .card,
-html[data-nju-mode="liquid-glass"] .settings-section#section-personalize #material-laboratory .lab-card{background:linear-gradient(135deg,#ffffff20,transparent 46%,#ffffff08),color-mix(in srgb,#f9f9ff min(var(--personalize-opacity,68%),82%),transparent);border:1px solid #ffffffa8;backdrop-filter:blur(var(--personalize-blur,24px)) saturate(145%);-webkit-backdrop-filter:blur(var(--personalize-blur,24px)) saturate(145%);box-shadow:0 18px 42px #14212b2a,inset 0 1px 0 #ffffffb8,inset 1px 0 0 #ffffff45,inset 0 -1px 0 #ffffff28}
+html[data-nju-mode="liquid-glass"] .settings-section#section-personalize #material-laboratory .lab-card{position:relative;z-index:1;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-nju-mode="liquid-glass"] .settings-section#section-personalize > .card{border-bottom:0!important;padding:24px 0!important;margin-bottom:8px!important}
+html[data-nju-mode="liquid-glass"] .settings-section#section-personalize #material-laboratory .lab-card{padding:24px 0!important;margin-top:0!important}
+.lab-controls-heading h3{font-size:18px;font-weight:600;color:#1A1B21}
+.lab-preferences label{font-size:15px;font-weight:500;color:#1A1B21}
 .material-mode-switches{display:grid;gap:4px;margin-top:8px}
 .material-mode-switches .toggle-group{border:0;padding:10px 0}
 .material-mode-switches .hint-text{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--md-sys-color-on-surface-variant,#56606d)}
@@ -148,10 +74,6 @@ html[data-nju-mode="liquid-glass"] .settings-section#section-personalize #materi
 
 /* The selector itself follows the selected material. Enhanced stays opaque;
    liquid glass is the only variant that lets the wallpaper show through. */
-html[data-nju-mode="default"] .lab-mode-list label{background:var(--md-sys-color-surface-container-high,#edf2fb);border-color:var(--md-sys-color-outline-variant,#ccd3da)}
-html[data-nju-mode="default"] .lab-mode-list label:has(input:checked){background:var(--md-sys-color-primary-container,#cfe1ff);border-color:var(--md-sys-color-primary)}
-html[data-nju-mode="enhanced"] .lab-mode-list label{background:#f6f8fb;border-color:#70818d;box-shadow:0 4px 12px #17222d12}
-html[data-nju-mode="enhanced"] .lab-mode-list label:has(input:checked){background:#e7eef8;border-color:#526b7a;color:#17222d}
 html[data-nju-mode="liquid-glass"] .lab-mode-list label{background:#ffffff2e;border-color:#ffffffa8;backdrop-filter:blur(var(--personalize-blur,24px)) saturate(145%);-webkit-backdrop-filter:blur(var(--personalize-blur,24px)) saturate(145%);box-shadow:inset 0 1px 0 #ffffffa8,0 8px 18px #14212b12}
 html[data-nju-mode="liquid-glass"] .lab-mode-list label:has(input:checked){background:#ffffff5c;border-color:#ffffffd0;color:#17222d}
 .lab-ripple{position:absolute;z-index:0;border-radius:50%;background:currentColor;opacity:0;transform:scale(0);pointer-events:none;will-change:transform,opacity}
@@ -169,7 +91,7 @@ html[data-nju-mode="liquid-glass"] .lab-mode-list label:has(input:checked){backg
 .lab-range input::-moz-range-track{height:4px;border-radius:999px;background:var(--md-sys-color-primary-container,#cfe1ff);background:color-mix(in srgb,var(--md-sys-color-primary,#0ea5e9) 22%,var(--md-sys-color-surface-container-high,#edf2fb))}
 .lab-range input::-moz-range-thumb{width:24px;height:24px;border:2px solid var(--md-sys-color-primary,#0ea5e9);border-radius:50%;background:var(--md-sys-color-surface-container-lowest,#f8fbff);box-sizing:border-box}
 .lab-range input:disabled{opacity:.4}
-.lab-preferences{display:grid;gap:18px;margin-top:30px;padding-top:0;border-top:0}
+.lab-preferences{display:grid;gap:0;margin-top:4px;padding-top:0;border-top:0}
 .lab-preferences label{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:16px}
 .lab-preferences input{appearance:none;width:64px;height:38px;box-sizing:border-box;border:2px solid var(--md-sys-color-outline,#b7bec8);border-radius:999px;background:var(--md-sys-color-surface-container-high,#f7f8fb);position:relative;cursor:pointer;transition:background-color 160ms ease,border-color 160ms ease,box-shadow 160ms ease}
 .lab-preferences input::after{content:"";position:absolute;width:24px;height:24px;left:5px;top:5px;border-radius:50%;background:var(--md-sys-color-on-surface,#1b2028);transition:transform 160ms ease}
@@ -186,16 +108,6 @@ html[data-nju-mode="liquid-glass"] .lab-mode-list label:has(input:checked){backg
 /* Keep the approved geometry while preserving theme and keyboard feedback. */
 #section-personalize .lab-reset{font:inherit;border:1px solid var(--md-sys-color-outline,#b8c9d5);border-radius:24px;background:var(--md-sys-color-surface-container-lowest,#fff);color:var(--md-sys-color-on-surface,#15171d);padding:10px 18px;min-height:44px}
 #section-personalize .lab-mode-list label:has(input:focus-visible){outline:2px solid var(--md-sys-color-primary);outline-offset:3px}
-html[data-nju-mode="liquid-glass"] .theme-mode-notice{color:var(--md-sys-color-on-surface);background:linear-gradient(135deg,#ffffff4d,#ffffff1f 52%,#ffffff38),color-mix(in srgb,#f9f9ff 68%,transparent);border-color:#ffffffb8;box-shadow:0 14px 32px #14212b2e,inset 0 1px 0 #ffffffc7;backdrop-filter:blur(var(--personalize-blur,24px)) saturate(145%);-webkit-backdrop-filter:blur(var(--personalize-blur,24px)) saturate(145%)}
-html[data-nju-mode="enhanced"] .theme-mode-notice{color:var(--md-sys-color-on-surface);background:#f7f9fc;border-color:#70818db8;box-shadow:0 12px 28px #14212b24}
-html[data-nju-mode="enhanced"] .sidebar{background:var(--md-sys-color-surface-container-lowest);border:1px solid #70818d;box-shadow:0 16px 36px #17222d24;backdrop-filter:none}
 html[data-nju-still="true"] #section-personalize *,html[data-nju-still="true"] .sidebar *{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){#section-personalize *, .sidebar *{transition:none!important}}
 
-/* Default dark mode is intentionally a black canvas. Non-default materials
-   are forced back to the light palette by options.js/material-laboratory.js. */
-html[data-theme="dark"][data-nju-global-mode="default"],
-html[data-theme="dark"][data-nju-global-mode="default"] body,
-html[data-theme="dark"][data-nju-global-mode="default"] .akari-layout,
-html[data-theme="dark"][data-nju-global-mode="default"] .akari-content{background-color:#000!important;background-image:none!important}
-html[data-theme="dark"][data-nju-global-mode="default"] body:has(#section-personalize.active)::before{background:#000!important}

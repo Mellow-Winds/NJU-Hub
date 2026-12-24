@@ -230,7 +230,7 @@ body::-webkit-scrollbar { display: none; }
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 16px;
+    padding: 6px 16px;
     border-bottom: 1px solid var(--md-sys-color-outline-variant);
     transition: background-color var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-standard);
 }
@@ -253,94 +253,151 @@ body::-webkit-scrollbar { display: none; }
     color: var(--md-sys-color-on-surface);
 }
 
-/* ── MD3 Switch (Popup) ────────────────────────────────────────── */
+/* ── MyBlog md3-switch Aligned Toggle (Popup) ─────────────────── */
 .ios-switch {
     position: relative;
+    display: inline-flex;
+    align-items: center;
     width: 52px;
-    height: 32px;
-    flex-shrink: 0;
+    height: 48px;
+    flex: 0 0 52px;
+    margin: 0;
 }
 
 .ios-switch input {
-    opacity: 0;
-    width: 0;
-    height: 0;
     position: absolute;
+    z-index: 2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
 }
 
 .ios-switch .slider {
-    position: absolute;
-    inset: 0;
-    background: var(--md-sys-color-surface-container-high);
-    border: 2px solid var(--md-sys-color-outline);
-    border-radius: 9999px;
-    cursor: pointer;
+    position: relative;
+    display: block;
+    width: 52px;
+    height: 32px;
+    border: 2px solid rgba(26, 27, 33, .56);
+    border-radius: 999px;
+    background: rgba(249, 249, 255, .55);
     transition:
-        background-color var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard),
-        border-color var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard);
+        background 180ms cubic-bezier(.2, 0, 0, 1),
+        border-color 180ms cubic-bezier(.2, 0, 0, 1);
+}
+
+.ios-switch .slider::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: rgba(26, 27, 33, .56);
+    transition:
+        width 180ms cubic-bezier(.2, 0, 0, 1),
+        height 180ms cubic-bezier(.2, 0, 0, 1),
+        left 180ms cubic-bezier(.2, 0, 0, 1),
+        top 180ms cubic-bezier(.2, 0, 0, 1),
+        background 180ms cubic-bezier(.2, 0, 0, 1);
 }
 
 .ios-switch .slider::after {
     content: '';
     position: absolute;
-    top: 50%;
-    left: 6px;
+    left: -6px;
+    top: -6px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--md-sys-color-primary);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        opacity 180ms cubic-bezier(.2, 0, 0, 1),
+        left 180ms cubic-bezier(.2, 0, 0, 1);
+}
+
+.ios-switch .switch-check {
+    position: absolute;
+    z-index: 1;
+    left: 26px;
+    top: 6px;
     width: 16px;
     height: 16px;
-    border-radius: 50%;
-    background: var(--md-sys-color-outline);
-    transform: translateY(-50%);
-    transition:
-        transform var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-emphasized),
-        height var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-emphasized),
-        width var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-emphasized),
-        left var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-emphasized),
-        background-color var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard);
+    color: var(--md-sys-color-primary);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms cubic-bezier(.2, 0, 0, 1);
 }
 
-/* Switch — Hover */
-.ios-switch .slider:hover {
-    border-color: var(--md-sys-color-on-surface);
-}
-.ios-switch .slider:hover::after {
-    background: var(--md-sys-color-on-surface);
-}
-
-/* Switch — Focus */
-.ios-switch input:focus-visible + .slider {
-    box-shadow: 0 0 0 2px var(--md-sys-color-surface), 0 0 0 4px var(--md-sys-color-primary);
-}
-
-/* Switch — Pressed */
-.ios-switch input:active + .slider::after {
-    width: 28px;
-    height: 28px;
-    left: 2px;
-}
-
-/* Switch — Checked */
 .ios-switch input:checked + .slider {
-    background: var(--md-sys-color-primary);
     border-color: var(--md-sys-color-primary);
+    background: var(--md-sys-color-primary);
+}
+
+.ios-switch input:checked + .slider::before {
+    left: 22px;
+    top: 2px;
+    width: 24px;
+    height: 24px;
+    background: var(--md-sys-color-on-primary, #fff);
 }
 
 .ios-switch input:checked + .slider::after {
-    transform: translateY(-50%) translateX(20px);
-    height: 24px;
-    width: 24px;
-    left: 2px;
-    background: var(--md-sys-color-on-primary);
+    left: 14px;
 }
 
-/* Switch — Checked + Hover */
+.ios-switch input:checked + .slider .switch-check {
+    opacity: 1;
+}
+
+.ios-switch input:hover + .slider,
+.ios-switch .slider:hover {
+    border-color: rgba(26, 27, 33, .56);
+    filter: none;
+}
+
+.ios-switch input:hover + .slider::before,
+.ios-switch .slider:hover::before {
+    background: rgba(26, 27, 33, .56);
+}
+
+.ios-switch input:checked:hover + .slider,
 .ios-switch input:checked + .slider:hover {
-    filter: brightness(1.08);
+    border-color: var(--md-sys-color-primary);
+    background: var(--md-sys-color-primary);
+    filter: none;
 }
 
-/* Switch — Checked + Pressed */
-.ios-switch input:checked:active + .slider::after {
-    width: 28px;
-    height: 28px;
+.ios-switch input:checked:hover + .slider::before,
+.ios-switch input:checked + .slider:hover::before {
+    background: var(--md-sys-color-on-primary, #fff);
+}
+
+.ios-switch input:hover + .slider::after,
+.ios-switch input:focus-visible + .slider::after {
+    opacity: .08;
+}
+
+.ios-switch input:active + .slider::after {
+    opacity: .12;
+}
+
+.ios-switch input:active + .slider::before,
+.ios-switch input:checked:active + .slider::before {
+    width: 24px;
+    height: 24px;
+    top: 2px;
+}
+
+.ios-switch input:focus-visible + .slider {
+    box-shadow: none;
+    outline: 3px solid var(--md-sys-color-primary);
+    outline-offset: 4px;
 }
 
 /* ── Ripple Effect ─────────────────────────────────────────────── */
@@ -399,3 +456,5 @@ body::-webkit-scrollbar { display: none; }
         transition-duration: 0.01ms !important;
     }
 }
+
+.feature-row { border-bottom: 0; }

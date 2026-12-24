@@ -1,10 +1,10 @@
 (() => {
     async function theme() {
-        const data = await chrome.storage.sync.get(['ui_theme_color', 'ui_theme_mode', 'ui_material_mode', 'ui_font_family']);
+        const data = await chrome.storage.sync.get(['ui_theme_color', 'ui_font_family']);
         const color = /^#[a-f\d]{6}$/i.test(data.ui_theme_color || '') ? data.ui_theme_color : '#0ea5e9';
-        const dark = data.ui_theme_mode === 'dark' && (!data.ui_material_mode || data.ui_material_mode === 'default');
-        globalThis.MaterialColorUtils?.applyTheme(color, dark);
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        globalThis.MaterialColorUtils?.applyTheme(color, false);
+        document.documentElement.dataset.theme = 'light';
+        document.documentElement.dataset.njuGlobalMode = 'liquid-glass';
         document.documentElement.dataset.font = data.ui_font_family || 'google-sans-flex';
     }
     theme().catch(() => {});
@@ -39,6 +39,7 @@
         const previousFocus = document.activeElement;
         const dialog = document.createElement('dialog');
         dialog.className = 'message-dialog message-confirm-dialog';
+        dialog.dataset.liquidGlass = 'modal';
         dialog.setAttribute('aria-labelledby', 'message-confirm-title');
         const heading = document.createElement('h2');
         heading.id = 'message-confirm-title';
@@ -48,10 +49,10 @@
         const actions = document.createElement('div');
         actions.className = 'actions';
         const cancel = document.createElement('button');
-        cancel.type = 'button'; cancel.className = 'btn-small ripple-container'; cancel.dataset.njuRipple = '';
+        cancel.type = 'button'; cancel.className = 'message-btn ripple-container'; cancel.dataset.njuRipple = ''; cancel.dataset.liquidGlass = 'capsule';
         cancel.textContent = cancelText;
         const accept = document.createElement('button');
-        accept.type = 'button'; accept.className = `${dangerous ? 'btn-small' : 'btn-save'} ripple-container`; accept.dataset.njuRipple = '';
+        accept.type = 'button'; accept.className = `message-btn${dangerous ? ' message-btn--danger' : ' message-btn--primary'} ripple-container`; accept.dataset.njuRipple = ''; accept.dataset.liquidGlass = 'capsule';
         accept.textContent = confirmText;
         if (cancelText) actions.append(cancel);
         actions.append(accept); dialog.append(heading, body, actions); document.body.append(dialog);
@@ -105,6 +106,22 @@
             input.addEventListener('change', sync);
             sync();
         });
+        document.querySelectorAll('.md3-toggle-pw').forEach(btn => {
+            if (btn.dataset.pwReady === '1') return;
+            btn.dataset.pwReady = '1';
+            btn.addEventListener('click', () => {
+                const input = document.getElementById(btn.dataset.togglePw);
+                if (!input) return;
+                const show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+                btn.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+                btn.innerHTML = show
+                    ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 4.2A10.4 10.4 0 0 1 12 4c6.5 0 10 7.5 10 7.5a17.6 17.6 0 0 1-3.3 4.5"/><path d="M6.6 6.6A17.7 17.7 0 0 0 2 11.5S5.5 19 12 19c1.6 0 3-.4 4.2-1"/></svg>'
+                    : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+                input.focus();
+            });
+        });
     };
     window.messageRefreshFields = () => document.querySelectorAll('.message-field').forEach(label => label.classList.toggle('has-value', Boolean(label.querySelector('input, textarea').value)));
     messageFields();
@@ -116,7 +133,7 @@
         if (!review && data.NJU_MESSAGE_CONSENT_VERSION === MessageModel.consentVersion && data.NJU_MESSAGE_PAUSED !== true) return true;
         consentPending = new Promise(resolve => {
             const previousFocus = document.activeElement;
-            const dialog = document.createElement('dialog'); dialog.className = 'message-dialog';
+            const dialog = document.createElement('dialog'); dialog.className = 'message-dialog'; dialog.dataset.liquidGlass = 'modal';
             dialog.setAttribute('aria-labelledby', 'consent-title');
             dialog.innerHTML = `<h2 id="consent-title">开始使用消息订阅</h2>
                 <ol><li>用自己的个人邮箱注册 <a href="https://resend.com/signup" target="_blank" rel="noopener noreferrer">Resend</a>，创建有发送权限的 API Key。</li><li>填写密钥和同一注册邮箱，发送测试邮件。</li><li>选中文字 → 右键选择模板 → 编辑、预览并发送给自己。</li></ol>
@@ -125,7 +142,7 @@
                 <p>API Key 仅保存在本地浏览器；发送时直接提交给 Resend 鉴权。主题、正文、称呼、DDL、本人邮箱和预约时间也会交给 Resend 处理，不经过 NJU-Hub 服务器。草稿及来源链接保存在本地；只有开启“附上来源链接”才会将链接加入邮件，链接可能包含私密参数。</p>
                 <p>只支持发送给自己，收件邮箱必须与 Resend 注册邮箱一致。发件人固定为 onboarding@resend.dev，无需验证域名。当前不支持发送给他人。</p>
                 <p id="consent-error" class="mail-warning" role="alert"></p>
-                <div class="actions"><button class="btn-small ripple-container" data-nju-ripple type="button" id="consent-decline">暂不使用</button><button class="btn-save ripple-container" data-nju-ripple type="button" id="consent-accept">已阅读并同意</button></div>`;
+                <div class="actions"><button class="message-btn ripple-container" data-nju-ripple data-liquid-glass="capsule" type="button" id="consent-decline">暂不使用</button><button class="message-btn message-btn--primary ripple-container" data-nju-ripple data-liquid-glass="capsule" type="button" id="consent-accept">已阅读并同意</button></div>`;
             document.body.append(dialog);
             globalThis.NjuRipple?.attachAll(dialog);
             const accept = dialog.querySelector('#consent-accept');

@@ -6,15 +6,16 @@
     <title>网址导航 - NJU-Hub</title>
     <link rel="stylesheet" href="webportal.css">
     <link rel="stylesheet" href="../scripts/material-global.css">
+    <link rel="stylesheet" href="../scripts/liquid-glass.css">
 </head>
 <body>
 <div class="portal-container akari-layout">
     <!-- ===== 左侧一级导航 ===== -->
-    <nav class="sidebar">
+    <nav class="sidebar" data-liquid-glass="capsule">
         <div class="sidebar-header">
             <div class="sidebar-title-row">
                 <div class="logo">网址导航</div>
-                <button id="portal-sync-button" class="sidebar-sync-button ripple-container" type="button" aria-label="同步网址导航" title="同步网址导航">
+                <button id="portal-sync-button" class="sidebar-sync-button ripple-container" type="button" data-liquid-glass="circle" aria-label="同步网址导航" title="同步网址导航">
                     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                         <path d="M20 11a8 8 0 0 0-14.9-3L3 10"></path>
                         <path d="M3 5v5h5"></path>
@@ -31,11 +32,13 @@
 
     <!-- ===== 右侧内容区 ===== -->
     <main class="main-content akari-content akari-motion-reveal">
-        <!-- 顶部二级分类 Tab -->
+        <!-- 顶部二级分类切换（1:1 复刻 MyBlog 底部切换栏） -->
         <div class="top-tabs-bar">
-            <ul id="second-level-tabs" class="tabs-list">
-                <!-- JS 动态渲染 -->
-            </ul>
+            <nav class="top-nav" data-liquid-glass="navigation" aria-label="二级分类" data-top-nav>
+                <div id="second-level-tabs" class="top-nav-track" role="tablist">
+                    <!-- JS 动态渲染 -->
+                </div>
+            </nav>
         </div>
 
         <!-- 卡片网格 -->
@@ -49,6 +52,7 @@
 <script src="../options/material-color-utils.js"></script>
 <script src="../scripts/seasonal-background.js"></script>
 <script src="../scripts/material-global.js"></script>
+<script type="module" src="../scripts/liquid-glass.js"></script>
 <script src="webportal.js"></script>
 </body>
 </html>

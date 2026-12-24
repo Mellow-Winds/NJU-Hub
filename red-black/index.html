@@ -1,27 +1,24 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-nju-owned data-nju-material-page="red-black">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NJU-Hub 红黑榜</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="../scripts/material-global.css">
+    <link rel="stylesheet" href="../scripts/liquid-glass.css">
 </head>
 <body>
 <div class="app-shell">
-    <header class="topbar">
+    <header class="topbar" data-liquid-glass="capsule">
         <a class="brand" href="#search-view" data-view-link="search-view" aria-label="回到红黑榜搜索">
             <img class="brand-logo" src="../icons/icon128.png" alt="NJU-Hub">
             <span class="brand-text"><strong>课程红黑榜</strong></span>
         </a>
         <nav class="nav-links" aria-label="主导航">
-            <button class="nav-link active" type="button" data-view-link="search-view">搜索</button>
-            <button class="nav-link nav-tool ripple-container" id="sync-button" type="button">
+            <button class="nav-link active" type="button" data-view-link="search-view" data-liquid-glass="capsule">搜索</button>
+            <button class="nav-link nav-tool ripple-container" id="sync-button" type="button" data-liquid-glass="capsule">
                 <span class="sync-icon" aria-hidden="true">↻</span><span>同步</span>
-            </button>
-            <button class="theme-toggle ripple-container" id="theme-toggle" type="button" aria-label="切换夜间模式">
-                <svg class="theme-icon-moon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-                <svg class="theme-icon-sun" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
             </button>
         </nav>
     </header>
@@ -30,23 +27,25 @@
 
     <main class="content">
         <section class="view active" id="search-view">
-            <section class="search-card card" aria-label="课程搜索">
+            <section class="search-card card" data-liquid-glass="capsule" aria-label="课程搜索">
                 <form class="search-form" id="search-form">
-                    <label class="floating-field floating-field-wide">
+                    <div class="md3-field floating-field-wide">
                         <input id="course-name" name="courseName" type="search" placeholder=" " autocomplete="off">
-                        <span>课程名称</span>
-                    </label>
-                    <label class="floating-field">
+                        <label class="md3-field-label" for="course-name">课程名称</label>
+                        <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>课程名称</span></legend></fieldset>
+                    </div>
+                    <div class="md3-field">
                         <input id="teacher" name="teacher" type="search" placeholder=" " autocomplete="off">
-                        <span>老师</span>
-                    </label>
-                    <button class="filled-button search-button ripple-container" type="submit" aria-label="搜索" title="搜索"><svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"></circle><path d="m16 16 4.3 4.3"></path></svg></button>
+                        <label class="md3-field-label" for="teacher">老师</label>
+                        <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>老师</span></legend></fieldset>
+                    </div>
+                    <button class="filled-button search-button ripple-container" type="submit" data-liquid-glass="circle" aria-label="搜索" title="搜索"><svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"></circle><path d="m16 16 4.3 4.3"></path></svg></button>
                 </form>
                 <div class="search-helper">
                     <span>支持课程名称、老师和简称模糊搜索</span>
                     <div class="search-actions">
-                        <button class="icon-button action-button ripple-container" id="clear-button" type="button" aria-label="清空条件" title="清空条件"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg><span>清空条件</span></button>
-                        <button class="icon-button action-button ripple-container" id="show-all-button" type="button" aria-label="显示所有" title="显示所有"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"></rect><rect x="14" y="4" width="6" height="6" rx="1"></rect><rect x="4" y="14" width="6" height="6" rx="1"></rect><rect x="14" y="14" width="6" height="6" rx="1"></rect></svg><span>显示所有</span></button>
+                        <button class="icon-button action-button ripple-container" id="clear-button" type="button" data-liquid-glass="capsule" aria-label="清空条件" title="清空条件"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg><span>清空条件</span></button>
+                        <button class="icon-button action-button ripple-container" id="show-all-button" type="button" data-liquid-glass="capsule" aria-label="显示所有" title="显示所有"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"></rect><rect x="14" y="4" width="6" height="6" rx="1"></rect><rect x="4" y="14" width="6" height="6" rx="1"></rect><rect x="14" y="14" width="6" height="6" rx="1"></rect></svg><span>显示所有</span></button>
                     </div>
                 </div>
                 <div class="search-status" aria-live="polite">
@@ -70,8 +69,8 @@
 
 <div class="course-dialog-backdrop" id="course-dialog-backdrop"></div>
 <div class="course-dialog" id="course-dialog" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="dialog-course-title">
-    <section class="course-dialog-surface" role="document">
-        <button class="dialog-close ripple-container" id="dialog-close" type="button" aria-label="关闭课程详情">×</button>
+    <section class="course-dialog-surface" data-liquid-glass="modal" role="document">
+        <button class="dialog-close ripple-container" id="dialog-close" type="button" data-liquid-glass="circle" aria-label="关闭课程详情">×</button>
         <div id="dialog-content"></div>
     </section>
 </div>
@@ -79,6 +78,7 @@
 <script src="../options/material-color-utils.js"></script>
 <script src="../scripts/seasonal-background.js"></script>
 <script src="../scripts/material-global.js"></script>
+<script type="module" src="../scripts/liquid-glass.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

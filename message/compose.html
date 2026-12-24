@@ -17,8 +17,18 @@
                 <h2 class="section-label">消息模板</h2>
                 <div id="template-buttons" class="template-buttons" role="group" aria-label="消息模板"></div>
                 <select id="template" hidden tabindex="-1" aria-hidden="true"></select>
-                <label class="message-field"><span>邮件主题</span><input id="subject" required maxlength="200"></label>
-                <label class="message-field"><span>消息内容</span><textarea id="text" required maxlength="50000" rows="10"></textarea></label>
+                <div class="md3-field-stack">
+                    <div class="md3-field">
+                        <input id="subject" required maxlength="200" placeholder=" ">
+                        <label class="md3-field-label" for="subject">邮件主题</label>
+                        <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>邮件主题</span></legend></fieldset>
+                    </div>
+                    <div class="md3-field md3-field--textarea">
+                        <textarea id="text" required maxlength="50000" rows="10" placeholder=" "></textarea>
+                        <label class="md3-field-label" for="text">消息内容</label>
+                        <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>消息内容</span></legend></fieldset>
+                    </div>
+                </div>
                 <div id="presentation-controls">
                     <div class="presentation-switches" aria-label="内容样式">
                         <div class="toggle-group"><div class="toggle-info"><span class="label">内容加粗</span></div><label class="switch"><input id="content-bold" type="checkbox" checked aria-label="内容加粗"><span class="slider round"></span></label></div>

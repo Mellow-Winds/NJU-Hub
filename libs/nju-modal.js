@@ -30,7 +30,8 @@
 .nju-modal-close { display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:999px;background:none;border:none;color:var(--md-sys-color-on-surface-variant, #44474F);cursor:pointer;flex-shrink:0;transition:background-color 250ms ${Ease.decelerate},transform 120ms ${Ease.bounce}; }
 .nju-modal-close:hover { background:var(--md-sys-color-surface-container-high, #E8E8EF);color:var(--md-sys-color-on-surface, #1A1B21); }
 .nju-modal-close:active { transform:scale(0.9); }
-.nju-modal-body { padding:0 24px 24px;overflow-y:auto;flex:1;color:var(--md-sys-color-on-surface-variant, #44474F);font-size:14px;line-height:1.6; }
+.nju-modal-body { padding:0 24px 24px;overflow-y:auto;flex:1;color:var(--md-sys-color-on-surface-variant, #44474F);font-size:14px;line-height:1.6;scrollbar-width:none; }
+.nju-modal-body::-webkit-scrollbar { display:none;width:0;height:0; }
 .nju-modal-footer { display:flex;gap:8px;justify-content:flex-end;padding:0 24px 24px;flex-shrink:0; }
 .nju-btn { padding:10px 24px;border-radius:20px;border:none;font-weight:600;font-size:14px;cursor:pointer;transition:background-color 200ms ${Ease.decelerate},box-shadow 200ms ${Ease.decelerate}; }
 .nju-btn-secondary { background:transparent;color:var(--md-sys-color-on-surface, #1A1B21); }
@@ -56,7 +57,7 @@
         const overlay = document.createElement('div');
         overlay.className = 'nju-modal-overlay';
         overlay.innerHTML = `
-            <div class="nju-modal">
+            <div class="nju-modal" data-liquid-glass="modal">
                 <div class="nju-modal-header">
                     <h2 class="nju-modal-title">${title}</h2>
                     <button class="nju-modal-close" type="button" aria-label="关闭">${CLOSE_ICON}</button>

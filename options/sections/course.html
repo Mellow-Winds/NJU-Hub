@@ -34,44 +34,36 @@
                     </div>
                     <div id="course-own-ai-config" style="display:none;">
                     <div class="divider" style="margin-top:16px;">自用AI设置</div>
-                    <div class="field-group-stack">
-                    <div class="form-group">
-                        <label class="floating-field">
-                            <input type="text" id="course-major" placeholder="此处填写您的专业">
-                            <span class="field-label">专业背景</span>
-                        </label>
-                    </div>
-                    <div class="form-group">
-                        <label class="floating-field textarea-field">
-                            <textarea id="course-pref" placeholder="告诉 AI 你的选课口味（水课？硬核？高绩点？）..."></textarea>
-                            <span class="field-label">选课偏好 Prompt</span>
-                        </label>
-                    </div>
-                    <div class="form-group">
-                        <label class="floating-field">
+                    <div class="md3-field-stack">
+                        <div class="md3-field">
+                            <input type="text" id="course-major" placeholder=" ">
+                            <label class="md3-field-label" for="course-major">专业背景</label>
+                            <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>专业背景</span></legend></fieldset>
+                        </div>
+                        <div class="md3-field md3-field--textarea">
+                            <textarea id="course-pref" placeholder=" " rows="3"></textarea>
+                            <label class="md3-field-label" for="course-pref">选课偏好 Prompt</label>
+                            <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>选课偏好 Prompt</span></legend></fieldset>
+                        </div>
+                        <div class="md3-field">
                             <input type="text" id="course-api-url" placeholder=" ">
-                            <span class="field-label">API Base URL</span>
-                        </label>
-                    </div>
-                    <div class="form-group">
-                        <label class="floating-field password-field">
-                            <div class="password-wrapper">
-                                <input type="password" id="course-api-key" placeholder=" ">
-                                <span class="toggle-password" role="button" tabindex="0" aria-label="显示密码">
-                                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                                        <path fill="currentColor" d="M12 5c-7 0-10 7-10 7s3 7 10 7 10-7 10-7-3-7-10-7Zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10Z"/>
-                                    </svg>
-                                </span>
-                            </div>
-                            <span class="field-label">API Key</span>
-                        </label>
-                    </div>
-                    <div class="form-group">
-                        <label class="floating-field">
+                            <label class="md3-field-label" for="course-api-url">API Base URL</label>
+                            <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>API Base URL</span></legend></fieldset>
+                        </div>
+                        <div class="md3-field md3-field--has-toggle">
+                            <input type="password" id="course-api-key" placeholder=" " autocomplete="new-password" spellcheck="false">
+                            <label class="md3-field-label" for="course-api-key">API Key</label>
+                            <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>API Key</span></legend></fieldset>
+                            <button type="button" class="md3-toggle-pw" data-toggle-pw="course-api-key" aria-label="显示密码" aria-pressed="false">
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+                        <p class="secret-status" id="course-api-key-status" aria-live="polite">未配置</p>
+                        <div class="md3-field">
                             <input type="text" id="course-model" placeholder=" ">
-                            <span class="field-label">Model</span>
-                        </label>
-                    </div>
+                            <label class="md3-field-label" for="course-model">Model</label>
+                            <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>Model</span></legend></fieldset>
+                        </div>
                     </div>
                     </div>
                 </div>
@@ -79,11 +71,11 @@
                 <div class="card">
                     <div class="divider">排序与过滤</div>
                     <div class="form-group">
-                        <label for="course-sort-mode">排序方式</label>
-                        <div class="nju-dropdown" id="course-sort-mode" data-name="course-sort-mode">
-                            <div class="nju-dropdown-trigger" tabindex="0" role="combobox" aria-expanded="false">
+                        <div class="nju-dropdown md3-select" id="course-sort-mode" data-name="course-sort-mode">
+                            <fieldset class="md3-select-outline" aria-hidden="true"><legend><span>排序方式</span></legend></fieldset>
+                            <div class="nju-dropdown-trigger" tabindex="0" role="combobox" aria-expanded="false" aria-label="排序方式">
                                 <span class="nju-dropdown-text">默认</span>
-                                <svg class="nju-dropdown-arrow" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+                                <svg class="nju-dropdown-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                             </div>
                             <ul class="nju-dropdown-menu" role="listbox">
                                 <li data-value="none" role="option" class="active">默认</li>
@@ -128,11 +120,11 @@
                 <div class="card">
                     <div class="divider">个人信息设置</div>
                     <div class="form-group">
-                        <label for="course-my-campus">我的主校区</label>
-                        <div class="nju-dropdown" id="course-my-campus" data-name="course-my-campus">
-                            <div class="nju-dropdown-trigger" tabindex="0" role="combobox" aria-expanded="false">
+                        <div class="nju-dropdown md3-select" id="course-my-campus" data-name="course-my-campus">
+                            <fieldset class="md3-select-outline" aria-hidden="true"><legend><span>我的主校区</span></legend></fieldset>
+                            <div class="nju-dropdown-trigger" tabindex="0" role="combobox" aria-expanded="false" aria-label="我的主校区">
                                 <span class="nju-dropdown-text">仙林</span>
-                                <svg class="nju-dropdown-arrow" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+                                <svg class="nju-dropdown-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                             </div>
                             <ul class="nju-dropdown-menu" role="listbox">
                                 <li data-value="XL" role="option" class="active">仙林</li>

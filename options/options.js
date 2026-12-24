@@ -3,6 +3,16 @@ document.addEventListener('DOMContentLoaded', () => {
     // The shared controller is loaded before this page script.
     NjuDropdown.initAll();
 
+    const SWITCH_CHECK_SVG = '<svg class="switch-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 12 4 4 8-8"/></svg>';
+    const decorateSwitches = (root = document) => {
+        root.querySelectorAll('.switch .slider').forEach(slider => {
+            if (!slider.querySelector('.switch-check')) slider.insertAdjacentHTML('beforeend', SWITCH_CHECK_SVG);
+        });
+    };
+    decorateSwitches();
+    new MutationObserver(() => decorateSwitches()).observe(document.body, { childList: true, subtree: true });
+
+
     // ============================================================
     // 1. MD3 Ripple Effect
     // ============================================================
@@ -72,66 +82,39 @@ document.addEventListener('DOMContentLoaded', () => {
     const MCU = window.MaterialColorUtils;
     const MATERIAL_MODE_KEY = 'ui_material_mode';
     const SEASONAL_COLOR_KEY = 'ui_seasonal_color_enabled';
-    const VALID_MATERIAL_MODES = new Set(['default', 'enhanced', 'liquid-glass']);
-    let _materialMode = 'default';
-    // Track the original source color to prevent tonal-palette drift
-    // when toggling dark mode or saving (never read back from computed CSS).
     let _currentSourceColor = '#0ea5e9';
 
-
-    const normalizeMaterialMode = (mode) => VALID_MATERIAL_MODES.has(mode) ? mode : 'default';
-
-    let themeNoticeTimer = 0;
-    const showThemeNotice = (message) => {
-        let notice = document.getElementById('theme-mode-notice');
-        if (!notice) {
-            notice = document.createElement('div');
-            notice.id = 'theme-mode-notice';
-            notice.className = 'theme-mode-notice';
-            notice.setAttribute('role', 'alert');
-            document.body.appendChild(notice);
-        }
-        notice.textContent = message;
-        notice.classList.add('show');
-        window.clearTimeout(themeNoticeTimer);
-        themeNoticeTimer = window.setTimeout(() => notice.classList.remove('show'), 3000);
-    };
-
-    const applyTheme = ({ color, mode }) => {
+    const applyTheme = ({ color }) => {
         const safeColor = (typeof color === 'string' && color.trim()) ? color.trim() : '#0ea5e9';
-        const isDark = mode === 'dark' && _materialMode === 'default';
-        // Remember the original source color
         _currentSourceColor = safeColor;
 
-
-        // Apply Material You theme (generates full tonal palette + CSS vars)
         if (MCU) {
-            MCU.applyTheme(safeColor, isDark);
+            MCU.applyTheme(safeColor, false);
         } else {
-            // Fallback: just set --primary
             document.documentElement.style.setProperty('--primary', safeColor);
         }
 
-        // Set theme attribute
-        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.documentElement.dataset.njuMode = 'liquid-glass';
+        document.documentElement.dataset.njuGlobalMode = 'liquid-glass';
 
-        // Sync UI controls
         const colorInput = document.getElementById('ui-theme-color');
         if (colorInput) colorInput.value = safeColor;
 
-        const darkToggle = document.getElementById('ui-dark-mode');
-        if (darkToggle) {
-            const blocked = _materialMode !== 'default';
-            darkToggle.disabled = false;
-            darkToggle.checked = isDark;
-            darkToggle.setAttribute('aria-disabled', String(blocked));
-            darkToggle.title = blocked ? '请先关闭当前材质模式' : '';
-            if (blocked) darkToggle.checked = false;
-        }
-
-        document.querySelectorAll('.color-chip').forEach((btn) => {
-            btn.classList.toggle('active', btn.dataset.color?.toLowerCase() === safeColor.toLowerCase());
+        let matchedPreset = false;
+        document.querySelectorAll('.color-chip[data-color]').forEach((btn) => {
+            const match = btn.dataset.color?.toLowerCase() === safeColor.toLowerCase();
+            if (match) matchedPreset = true;
+            btn.classList.toggle('active', match);
         });
+        const customBtn = document.getElementById('ui-theme-custom-btn');
+        const customDot = document.getElementById('ui-theme-custom-dot');
+        const preview = document.getElementById('ui-color-preview');
+        const hexInput = document.getElementById('ui-color-hex');
+        if (customDot) customDot.style.background = safeColor;
+        if (preview) preview.style.background = safeColor;
+        if (hexInput && document.activeElement !== hexInput) hexInput.value = safeColor;
+        if (customBtn) customBtn.classList.toggle('active', !matchedPreset);
     };
 
     const applyFont = (fontKey) => {
@@ -141,24 +124,20 @@ document.addEventListener('DOMContentLoaded', () => {
         if (fontDropdown) fontDropdown.setValue(nextFont, true);
     };
 
-    const UI_KEYS = ['ui_theme_color', 'ui_theme_mode', 'ui_font_family', MATERIAL_MODE_KEY, SEASONAL_COLOR_KEY];
+    const UI_KEYS = ['ui_theme_color', 'ui_font_family', SEASONAL_COLOR_KEY];
     const uiStorage = chrome.storage.sync;
 
-    const refreshThemeForMaterialMode = () => {
-        uiStorage.get(['ui_theme_color', 'ui_theme_mode', MATERIAL_MODE_KEY], (uiData) => {
+    const refreshTheme = () => {
+        uiStorage.get(['ui_theme_color'], (uiData) => {
             if (chrome.runtime.lastError) return;
-            _materialMode = normalizeMaterialMode(uiData[MATERIAL_MODE_KEY]);
-            const requestedMode = uiData.ui_theme_mode || 'light';
-            const effectiveMode = _materialMode === 'default' && requestedMode === 'dark' ? 'dark' : 'light';
-            applyTheme({ color: uiData.ui_theme_color || '#0ea5e9', mode: effectiveMode });
-            if (effectiveMode !== requestedMode) uiStorage.set({ ui_theme_mode: effectiveMode });
+            applyTheme({ color: uiData.ui_theme_color || '#0ea5e9' });
         });
     };
 
     chrome.storage.onChanged.addListener((changes, area) => {
         if (area !== 'sync') return;
-        if (changes[MATERIAL_MODE_KEY] || changes.ui_theme_mode || changes.ui_theme_color) {
-            refreshThemeForMaterialMode();
+        if (changes.ui_theme_color) {
+            refreshTheme();
         }
         if (changes[SEASONAL_COLOR_KEY]) {
             const seasonalToggle = document.getElementById('ui-seasonal-color');
@@ -166,8 +145,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    const persistTheme = async ({ color, mode }) => {
-        await uiStorage.set({ ui_theme_color: color, ui_theme_mode: mode });
+    const persistTheme = async ({ color }) => {
+        await uiStorage.set({ ui_theme_color: color, ui_theme_mode: 'light', [MATERIAL_MODE_KEY]: 'liquid-glass' });
     };
 
     const persistFont = async (fontKey) => {
@@ -203,9 +182,24 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         // Update tab active state
-        tabs.forEach(t => t.classList.remove('active'));
-        document.querySelector(`.nav-item[data-target="${targetId}"]`)?.classList.add('active');
+        tabs.forEach(t => {
+            t.classList.remove('active');
+            delete t.dataset.liquidGlass;
+        });
+        const activeTab = document.querySelector(`.nav-item[data-target="${targetId}"]`);
+        if (activeTab) {
+            activeTab.classList.add('active');
+            activeTab.dataset.liquidGlass = 'capsule';
+        }
+        window.NjuLiquidGlass?.refresh();
     }
+
+    document.querySelectorAll('.btn-save, .btn-small, .btn-sync, .about-link-button, .color-chip').forEach(el => {
+        if (!el.dataset.liquidGlass) el.dataset.liquidGlass = 'capsule';
+    });
+    document.querySelectorAll('.sidebar-social-link').forEach(el => {
+        if (!el.dataset.liquidGlass) el.dataset.liquidGlass = 'circle';
+    });
 
     tabs.forEach((tab) => {
         tab.addEventListener('click', () => {
@@ -229,14 +223,17 @@ document.addEventListener('DOMContentLoaded', () => {
         </svg>
     `;
 
-    document.querySelectorAll('.toggle-password').forEach((iconEl) => {
+    document.querySelectorAll('.toggle-password, .md3-toggle-pw').forEach((iconEl) => {
         iconEl.addEventListener('click', () => {
-            const wrapper = iconEl.closest('.password-wrapper');
-            const input = wrapper.querySelector('input');
+            const targetId = iconEl.dataset.togglePw;
+            const input = targetId ? document.getElementById(targetId) : iconEl.closest('.password-wrapper, .md3-field')?.querySelector('input');
+            if (!input) return;
             const isPassword = input.type === 'password';
             input.type = isPassword ? 'text' : 'password';
             iconEl.innerHTML = isPassword ? EYE_OFF_SVG : EYE_OPEN_SVG;
+            iconEl.setAttribute('aria-pressed', isPassword ? 'true' : 'false');
             iconEl.setAttribute('aria-label', isPassword ? '隐藏密码' : '显示密码');
+            input.focus();
         });
     });
 
@@ -249,42 +246,154 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('.color-chip').forEach((btn) => {
             btn.addEventListener('click', async () => {
                 const chosen = btn.dataset.color;
-                const mode = document.documentElement.getAttribute('data-theme');
-                applyTheme({ color: chosen, mode });
-                await persistTheme({ color: chosen, mode });
+                applyTheme({ color: chosen });
+                await persistTheme({ color: chosen });
             });
         });
 
-        // Color picker
-        const picker = document.getElementById('ui-theme-color');
-        if (picker) {
-            picker.addEventListener('input', async (e) => {
-                const chosen = e.target.value;
-                const mode = document.documentElement.getAttribute('data-theme');
-                applyTheme({ color: chosen, mode });
-                await persistTheme({ color: chosen, mode });
-            });
-        }
+        // Custom glass HSV color picker popover
+        const customBtn = document.getElementById('ui-theme-custom-btn');
+        const popover = document.getElementById('ui-color-popover');
+        const svCanvas = document.getElementById('ui-color-sv');
+        const hueCanvas = document.getElementById('ui-color-hue');
+        const hexInput = document.getElementById('ui-color-hex');
+        const hiddenColor = document.getElementById('ui-theme-color');
 
-        // Dark mode toggle
-        const darkToggle = document.getElementById('ui-dark-mode');
-        if (darkToggle) {
-            darkToggle.addEventListener('click', (event) => {
-                if (_materialMode === 'default') return;
-                event.preventDefault();
-                darkToggle.checked = false;
-                showThemeNotice('暗夜模式仅适用于普通卡片，请先关闭更好的卡片或液态玻璃。');
-            });
-            darkToggle.addEventListener('change', async () => {
-                if (_materialMode !== 'default') {
-                    darkToggle.checked = false;
-                    showThemeNotice('暗夜模式仅适用于普通卡片，请先关闭更好的卡片或液态玻璃。');
-                    return;
+        if (customBtn && popover && svCanvas && hueCanvas) {
+            const svCtx = svCanvas.getContext('2d');
+            const hueCtx = hueCanvas.getContext('2d');
+            let hsv = { h: 204, s: 0.94, v: 0.91 };
+            let persistTimer = 0;
+
+            const clamp01 = (n) => Math.max(0, Math.min(1, n));
+            const hexToHsv = (hex) => {
+                let raw = String(hex || '').trim().replace(/^#/, '');
+                if (raw.length === 3) raw = raw.split('').map(c => c + c).join('');
+                if (!/^[0-9a-f]{6}$/i.test(raw)) return { h: 204, s: 0.94, v: 0.91 };
+                const r = parseInt(raw.slice(0, 2), 16) / 255;
+                const g = parseInt(raw.slice(2, 4), 16) / 255;
+                const b = parseInt(raw.slice(4, 6), 16) / 255;
+                const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+                let h = 0;
+                if (d !== 0) {
+                    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+                    else if (max === g) h = ((b - r) / d + 2) * 60;
+                    else h = ((r - g) / d + 4) * 60;
                 }
-                const mode = darkToggle.checked ? 'dark' : 'light';
-                const color = _currentSourceColor;
-                applyTheme({ color, mode });
-                await persistTheme({ color, mode });
+                return { h, s: max === 0 ? 0 : d / max, v: max };
+            };
+            const hsvToHex = ({ h, s, v }) => {
+                const c = v * s;
+                const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+                const m = v - c;
+                let r = 0, g = 0, b = 0;
+                if (h < 60) { r = c; g = x; }
+                else if (h < 120) { r = x; g = c; }
+                else if (h < 180) { g = c; b = x; }
+                else if (h < 240) { g = x; b = c; }
+                else if (h < 300) { r = x; b = c; }
+                else { r = c; b = x; }
+                const toHex = (n) => Math.round((n + m) * 255).toString(16).padStart(2, '0');
+                return '#' + toHex(r) + toHex(g) + toHex(b);
+            };
+            const drawHue = () => {
+                const w = hueCanvas.width, h = hueCanvas.height;
+                const grad = hueCtx.createLinearGradient(0, 0, w, 0);
+                for (let i = 0; i <= 6; i++) grad.addColorStop(i / 6, `hsl(${i * 60}, 100%, 50%)`);
+                hueCtx.fillStyle = grad;
+                hueCtx.fillRect(0, 0, w, h);
+                const x = (hsv.h / 360) * w;
+                hueCtx.strokeStyle = '#ffffff';
+                hueCtx.lineWidth = 2;
+                hueCtx.beginPath();
+                hueCtx.roundRect(Math.max(2, Math.min(w - 6, x - 3)), 1, 6, h - 2, 3);
+                hueCtx.stroke();
+            };
+            const drawSv = () => {
+                const w = svCanvas.width, h = svCanvas.height;
+                svCtx.fillStyle = `hsl(${hsv.h}, 100%, 50%)`;
+                svCtx.fillRect(0, 0, w, h);
+                const white = svCtx.createLinearGradient(0, 0, w, 0);
+                white.addColorStop(0, '#fff');
+                white.addColorStop(1, 'rgba(255,255,255,0)');
+                svCtx.fillStyle = white;
+                svCtx.fillRect(0, 0, w, h);
+                const black = svCtx.createLinearGradient(0, 0, 0, h);
+                black.addColorStop(0, 'rgba(0,0,0,0)');
+                black.addColorStop(1, '#000');
+                svCtx.fillStyle = black;
+                svCtx.fillRect(0, 0, w, h);
+                const x = hsv.s * w, y = (1 - hsv.v) * h;
+                svCtx.beginPath();
+                svCtx.arc(x, y, 7, 0, Math.PI * 2);
+                svCtx.strokeStyle = '#ffffff';
+                svCtx.lineWidth = 2.5;
+                svCtx.stroke();
+                svCtx.beginPath();
+                svCtx.arc(x, y, 8.2, 0, Math.PI * 2);
+                svCtx.strokeStyle = 'rgba(0,0,0,0.28)';
+                svCtx.lineWidth = 1;
+                svCtx.stroke();
+            };
+            const commitColor = (hex) => {
+                if (hiddenColor) hiddenColor.value = hex;
+                applyTheme({ color: hex });
+                clearTimeout(persistTimer);
+                persistTimer = setTimeout(() => { persistTheme({ color: hex }).catch(() => {}); }, 120);
+            };
+            const syncFromHsv = () => {
+                drawHue();
+                drawSv();
+                commitColor(hsvToHex(hsv));
+            };
+            const bindCanvasDrag = (canvas, onPoint) => {
+                const handle = (e) => {
+                    const rect = canvas.getBoundingClientRect();
+                    onPoint(clamp01((e.clientX - rect.left) / rect.width), clamp01((e.clientY - rect.top) / rect.height));
+                };
+                canvas.addEventListener('pointerdown', (e) => {
+                    canvas.setPointerCapture(e.pointerId);
+                    handle(e);
+                });
+                canvas.addEventListener('pointermove', (e) => {
+                    if (canvas.hasPointerCapture(e.pointerId)) handle(e);
+                });
+            };
+            bindCanvasDrag(svCanvas, (x, y) => { hsv.s = x; hsv.v = 1 - y; syncFromHsv(); });
+            bindCanvasDrag(hueCanvas, (x) => { hsv.h = x * 360; syncFromHsv(); });
+
+            hexInput?.addEventListener('input', () => {
+                const val = hexInput.value.trim();
+                if (/^#[0-9a-f]{6}$/i.test(val)) {
+                    hsv = hexToHsv(val);
+                    drawHue();
+                    drawSv();
+                    commitColor(val.toLowerCase());
+                }
+            });
+
+            const closePopover = () => {
+                if (popover.hidden) return;
+                popover.hidden = true;
+                customBtn.setAttribute('aria-expanded', 'false');
+            };
+            const openPopover = () => {
+                hsv = hexToHsv(_currentSourceColor);
+                popover.hidden = false;
+                customBtn.setAttribute('aria-expanded', 'true');
+                drawHue();
+                drawSv();
+                window.NjuLiquidGlass?.refresh();
+            };
+            customBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                popover.hidden ? openPopover() : closePopover();
+            });
+            document.addEventListener('pointerdown', (e) => {
+                if (!popover.hidden && !popover.contains(e.target) && !customBtn.contains(e.target)) closePopover();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !popover.hidden) { closePopover(); customBtn.focus(); }
             });
         }
 
@@ -332,14 +441,7 @@ document.addEventListener('DOMContentLoaded', () => {
         uiStorage.get(UI_KEYS),
         chrome.storage.local.get(KEYS)
     ]).then(([uiData, data]) => {
-        _materialMode = normalizeMaterialMode(uiData[MATERIAL_MODE_KEY]);
-        const requestedThemeMode = uiData.ui_theme_mode || 'light';
-        const effectiveThemeMode = _materialMode === 'default' && requestedThemeMode === 'dark' ? 'dark' : 'light';
-        applyTheme({
-            color: uiData.ui_theme_color || '#0ea5e9',
-            mode: effectiveThemeMode
-        });
-        if (effectiveThemeMode !== requestedThemeMode) uiStorage.set({ ui_theme_mode: effectiveThemeMode });
+        applyTheme({ color: uiData.ui_theme_color || '#0ea5e9' });
         applyFont(uiData.ui_font_family || 'google-sans-flex');
 
         const setVal = (id, val, defaultVal = '') => {
@@ -371,14 +473,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
         setVal('common-name', data['common-name']);
         setVal('common-id', data.student_id);
-        setVal('common-pwd', data.login_pass);
+        const updateSecretStatus = (id, saved, label) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = saved ? label : '未配置';
+            el.classList.toggle('is-saved', Boolean(saved));
+        };
+        updateSecretStatus('common-pwd-status', Boolean(data.login_pass), '已保存密码（留空不变，输入将覆盖）');
 
         setCheck('login-autofill', data.login_autofill);
 
         setVal('course-major', data.course_major);
         setVal('course-pref', data.course_pref);
         setVal('course-api-url', data.course_api_url);
-        setVal('course-api-key', data.course_api_key);
+        updateSecretStatus('course-api-key-status', Boolean(data.course_api_key), '已保存密钥（留空不变，输入将覆盖）');
         setVal('course-model', data.course_model);
 
         setVal('course-my-campus', data.NJU_CAMPUS, 'XL');
@@ -406,7 +514,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setCheckDefaultOn('toggle-spoc-redirect', data['toggle-spoc-redirect']);
         // eval AI 字段已移除，保留读取以兼容旧数据（字段可选）
         setVal('eval-api-url', data.eval_api_url);
-        setVal('eval-api-key', data.eval_api_key);
+        // Legacy eval_api_key is write-only and never echoed back to the DOM.
         setVal('eval-model', data.eval_model);
 
         setCheckDefaultOn('toggle-lms', data['toggle-lms']);
@@ -450,12 +558,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const config = {
             'common-name': document.getElementById('common-name').value.trim(),
             'student_id': document.getElementById('common-id').value.trim(),
-            'login_pass': document.getElementById('common-pwd').value.trim(),
+            // login_pass handled below in write-only mode
             'login_autofill': document.getElementById('login-autofill').checked,
             'course_major': valueOf('course-major'),
             'course_pref': valueOf('course-pref'),
             'course_api_url': valueOf('course-api-url'),
-            'course_api_key': valueOf('course-api-key'),
+            // course_api_key handled below in write-only mode
             'course_model': valueOf('course-model'),
             'NJU_CAMPUS': NjuDropdown.getById('course-my-campus')?.getValue() || 'XL',
             'NJU_CONFLICT': checkedOf('course-conflict-check'),
@@ -468,7 +576,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'toggle-eval': checkedOf('toggle-eval'),
             'toggle-spoc-redirect': checkedOf('toggle-spoc-redirect'),
             'eval_api_url': document.getElementById('eval-api-url')?.value?.trim() || '',
-            'eval_api_key': document.getElementById('eval-api-key')?.value?.trim() || '',
+            // eval_api_key preserved unless explicitly entered
             'eval_model': document.getElementById('eval-model')?.value?.trim() || '',
             'toggle-lms': checkedOf('toggle-lms'),
             'lms_video_remove_restrict': checkedOf('lms-video-remove-restrict'),
@@ -481,17 +589,34 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         config.login_user = config.student_id;
+        const newPwd = valueOf('common-pwd');
+        const newCourseKey = valueOf('course-api-key');
+        const newEvalKey = document.getElementById('eval-api-key')?.value?.trim() || '';
+        if (newPwd) config.login_pass = newPwd;
+        if (newCourseKey) config.course_api_key = newCourseKey;
+        if (newEvalKey) config.eval_api_key = newEvalKey;
+        const resetSecretInput = (inputId, statusId, label) => {
+            const input = document.getElementById(inputId);
+            if (input) { input.value = ''; input.type = 'password'; }
+            const toggle = document.querySelector(`[data-toggle-pw="${inputId}"]`);
+            if (toggle) { toggle.innerHTML = EYE_OPEN_SVG; toggle.setAttribute('aria-pressed', 'false'); toggle.setAttribute('aria-label', '显示密码'); }
+            const status = document.getElementById(statusId);
+            if (status) { status.textContent = label; status.classList.add('is-saved'); }
+        };
 
         const primaryColor = _currentSourceColor;
 
         const uiConfig = {
             ui_theme_color: primaryColor,
-            ui_theme_mode: document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light',
+            ui_theme_mode: 'light',
+            [MATERIAL_MODE_KEY]: 'liquid-glass',
             ui_font_family: document.documentElement.getAttribute('data-font') || 'google-sans-flex',
             [SEASONAL_COLOR_KEY]: checkedOf('ui-seasonal-color')
         };
 
         chrome.storage.local.set(config, () => {
+            if (newPwd) resetSecretInput('common-pwd', 'common-pwd-status', '已保存密码（留空不变，输入将覆盖）');
+            if (newCourseKey) resetSecretInput('course-api-key', 'course-api-key-status', '已保存密钥（留空不变，输入将覆盖）');
             uiStorage.set(uiConfig, () => {
                 setTimeout(() => {
                     btn.innerText = '配置已同步 ✓';

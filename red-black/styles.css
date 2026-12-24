@@ -49,29 +49,6 @@
     --rank-neutral-container: #fff0c2;
 }
 
-html[data-theme="dark"] {
-    color-scheme: dark;
-    --md-sys-color-primary: #7dd3fc;
-    --md-sys-color-on-primary: #003352;
-    --md-sys-color-primary-container: #004a73;
-    --md-sys-color-on-primary-container: #d0e8ff;
-    --md-sys-color-background: #0b1220;
-    --md-sys-color-on-surface: #e5e7eb;
-    --md-sys-color-on-surface-variant: #d1d5db;
-    --md-sys-color-surface-container-lowest: #060d19;
-    --md-sys-color-surface-container-low: #0f172a;
-    --md-sys-color-surface-container: #131b2e;
-    --md-sys-color-surface-container-high: #1b2438;
-    --md-sys-color-surface-container-highest: #243044;
-    --md-sys-color-outline: #6b7280;
-    --md-sys-color-outline-variant: #374151;
-    --rank-red: #ffb4ab;
-    --rank-red-container: #93000a;
-    --rank-green: #9be8bd;
-    --rank-green-container: #194d35;
-    --rank-neutral: #f5c76e;
-    --rank-neutral-container: #5d430f;
-}
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -103,7 +80,6 @@ button { cursor: pointer; }
     backdrop-filter: blur(18px) saturate(150%);
     -webkit-backdrop-filter: blur(18px) saturate(150%);
 }
-html[data-theme="dark"] .topbar { background: rgba(11, 18, 32, .88); }
 .brand { display: flex; align-items: center; gap: 9px; color: var(--md-sys-color-primary); text-decoration: none; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.1; }.brand-text strong { font-size: 16px; font-weight: 800; }.brand-text small { margin-top: 4px; color: var(--md-sys-color-on-surface-variant); font-size: 10px; }
 .app-mark { display: flex; align-items: end; gap: 3px; width: 28px; height: 28px; padding: 6px; border-radius: 8px; color: var(--md-sys-color-on-primary-container); background: var(--md-sys-color-primary-container); }.app-mark i { display: block; width: 4px; border-radius: 3px 3px 1px 1px; background: currentColor; }.app-mark i:nth-child(1) { height: 7px; opacity: .55; }.app-mark i:nth-child(2) { height: 11px; opacity: .78; }.app-mark i:nth-child(3) { height: 16px; }
@@ -137,8 +113,6 @@ html[data-theme="dark"] .topbar { background: rgba(11, 18, 32, .88); }
 .theme-toggle:active { transform: scale(.92); }
 .theme-icon-moon { display: block; }
 .theme-icon-sun { display: none; }
-html[data-theme="dark"] .theme-icon-moon { display: none; }
-html[data-theme="dark"] .theme-icon-sun { display: block; }
 
 .course-card { min-height: 170px; }
 .course-summary { color: var(--md-sys-color-primary); font-weight: 600; }

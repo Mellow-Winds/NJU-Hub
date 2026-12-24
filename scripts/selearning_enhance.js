@@ -11,8 +11,6 @@
     'use strict';
 
     const TOGGLE_KEY = 'toggle-selearning';
-    const MATERIAL_MODE_KEY = 'ui_material_mode';
-    const MATERIAL_MODES = new Set(['default', 'enhanced', 'liquid-glass']);
     const ENABLED_ATTRIBUTE = 'data-nju-selearning-enabled';
     const DOWNLOAD_ICON = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="display:block"><path fill="currentColor" d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>';
     const FILE_EXTENSIONS = /\.(?:pdf|pptx?|docx?|xlsx?|csv|zip|rar|7z|txt|md|png|jpe?g|gif|mp4|mp3)(?:$|[?#])/i;
@@ -105,8 +103,8 @@
         return /\/course\/view\.php$/i.test(location.pathname) || /\/course\/\d+\/?$/i.test(location.pathname);
     }
 
-    function normalizeMaterialMode(value) {
-        return MATERIAL_MODES.has(value) ? value : 'default';
+    function normalizeMaterialMode() {
+        return 'liquid-glass';
     }
 
     function findCoursewareSection(root = document) {
@@ -640,16 +638,10 @@
         setDisplayEnabled(result[TOGGLE_KEY] !== false);
         // Read the mode here as well as from material-global.js. This keeps the
         // site-specific stylesheet working even if the global content script
-        // has not finished loading its asynchronous settings yet.
-        chrome.storage.sync.get([MATERIAL_MODE_KEY], syncResult => {
-            document.documentElement.dataset.njuGlobalMode = normalizeMaterialMode(syncResult[MATERIAL_MODE_KEY]);
-        });
+        document.documentElement.dataset.njuGlobalMode = 'liquid-glass';
         initializeDownloadEnhancement();
     });
     chrome.storage.onChanged.addListener((changes, area) => {
         if (area === 'local' && changes[TOGGLE_KEY]) setDisplayEnabled(changes[TOGGLE_KEY].newValue !== false);
-        if (area === 'sync' && changes[MATERIAL_MODE_KEY]) {
-            document.documentElement.dataset.njuGlobalMode = normalizeMaterialMode(changes[MATERIAL_MODE_KEY].newValue);
-        }
     });
 })();

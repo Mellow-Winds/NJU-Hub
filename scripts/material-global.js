@@ -2,18 +2,13 @@
     'use strict';
 
     const MODE_KEY = 'ui_material_mode';
-    const CONFIG_KEY = 'ui_material_config';
     const THEME_COLOR_KEY = 'ui_theme_color';
     const SEASONAL_COLOR_KEY = 'ui_seasonal_color_enabled';
-    const WALLPAPER_ENABLED_KEY = 'ui_wallpaper_enabled';
-    const WALLPAPER_DATA_KEY = 'ui_wallpaper_data';
-    const defaults = { mode: 'default', blur: 24, opacity: 68, reducedTransparency: false, still: false };
+    const defaults = { mode: 'liquid-glass', blur: 24, opacity: 42 };
     const state = {
         ...defaults,
         themeColor: '#0ea5e9',
-        seasonalColorEnabled: false,
-        wallpaperEnabled: false,
-        wallpaperData: ''
+        seasonalColorEnabled: false
     };
     const root = document.documentElement;
 
@@ -27,24 +22,7 @@
     };
 
     root.dataset.njuMaterialPage = pageName();
-    const wallpaperPages = new Set(['extension', 'webportal', 'red-black']);
     const gradientPages = new Set(['extension', 'popup', 'webportal', 'red-black']);
-
-    const normalize = (value) => {
-        const config = value && typeof value === 'object' ? value : {};
-        const blur = Number(config.blur);
-        const opacity = Number(config.opacity);
-        return {
-            blur: Number.isFinite(blur) ? Math.min(36, Math.max(0, blur)) : defaults.blur,
-            opacity: Number.isFinite(opacity) ? Math.min(96, Math.max(40, opacity)) : defaults.opacity,
-            reducedTransparency: config.reducedTransparency === true,
-            still: config.still === true
-        };
-    };
-
-    const safeImageData = (value) => (
-        typeof value === 'string' && /^data:image\/[a-z0-9.+-]+;base64,/i.test(value) ? value : ''
-    );
 
     const safeThemeColor = (value) => {
         const color = typeof value === 'string' ? value.trim() : '';
@@ -108,30 +86,26 @@
     };
 
     const apply = () => {
-        const mode = ['default', 'enhanced', 'liquid-glass'].includes(state.mode) ? state.mode : defaults.mode;
+        const mode = 'liquid-glass';
         root.dataset.njuGlobalMode = mode;
-        root.dataset.njuGlobalStill = String(state.still);
-        root.dataset.njuReducedTransparency = String(state.reducedTransparency);
-        root.style.setProperty('--nju-global-blur', `${state.blur}px`);
-        root.style.setProperty('--nju-global-opacity', `${state.reducedTransparency ? Math.max(88, state.opacity) : state.opacity}%`);
+        if (root.dataset?.theme === 'dark') root.dataset.theme = 'light';
+        else if (typeof root.removeAttribute === 'function' && typeof root.getAttribute === 'function' && root.getAttribute('data-theme') === 'dark') {
+            root.removeAttribute('data-theme');
+        }
+        root.style.setProperty('--nju-global-blur', `${defaults.blur}px`);
+        root.style.setProperty('--nju-global-opacity', `${defaults.opacity}%`);
 
-        const wallpaperActive = wallpaperPages.has(root.dataset.njuMaterialPage)
-            && state.wallpaperEnabled
-            && Boolean(state.wallpaperData);
         const seasonalActive = gradientPages.has(root.dataset.njuMaterialPage)
             && state.seasonalColorEnabled
-            && Boolean(window.NjuSeasonalBackground)
-            && !wallpaperActive;
+            && Boolean(window.NjuSeasonalBackground);
         const blueGradientActive = gradientPages.has(root.dataset.njuMaterialPage)
-            && mode === 'liquid-glass'
-            && !wallpaperActive;
+            && !seasonalActive;
         const gradientActive = seasonalActive || blueGradientActive;
 
-        root.dataset.njuWallpaperEnabled = String(wallpaperActive);
+        root.dataset.njuWallpaperEnabled = 'false';
         root.dataset.njuSeasonalEnabled = String(seasonalActive);
         root.dataset.njuGradientEnabled = String(gradientActive);
-        if (wallpaperActive) root.style.setProperty('--nju-global-wallpaper-image', `url("${state.wallpaperData}")`);
-        else root.style.removeProperty('--nju-global-wallpaper-image');
+        root.style.removeProperty('--nju-global-wallpaper-image');
 
         if (seasonalActive) {
             window.NjuSeasonalBackground.apply();
@@ -157,22 +131,14 @@
     const load = () => {
         chrome.storage.sync.get([
             MODE_KEY,
-            CONFIG_KEY,
             THEME_COLOR_KEY,
-            SEASONAL_COLOR_KEY,
-            WALLPAPER_ENABLED_KEY
+            SEASONAL_COLOR_KEY
         ], (data) => {
             if (chrome.runtime.lastError) return;
-            chrome.storage.local.get([WALLPAPER_DATA_KEY], (localData) => {
-                if (chrome.runtime.lastError) return;
-                state.mode = ['default', 'enhanced', 'liquid-glass'].includes(data[MODE_KEY]) ? data[MODE_KEY] : defaults.mode;
-                state.themeColor = safeThemeColor(data[THEME_COLOR_KEY]);
-                state.seasonalColorEnabled = data[SEASONAL_COLOR_KEY] === true;
-                Object.assign(state, normalize(data[CONFIG_KEY]));
-                state.wallpaperEnabled = data[WALLPAPER_ENABLED_KEY] === true;
-                state.wallpaperData = safeImageData(localData[WALLPAPER_DATA_KEY]);
-                apply();
-            });
+            state.mode = 'liquid-glass';
+            state.themeColor = safeThemeColor(data[THEME_COLOR_KEY]);
+            state.seasonalColorEnabled = data[SEASONAL_COLOR_KEY] === true;
+            apply();
         });
     };
 
@@ -181,12 +147,9 @@
     chrome.storage.onChanged.addListener((changes, area) => {
         if (area === 'sync' && (
             changes[MODE_KEY]
-            || changes[CONFIG_KEY]
             || changes[THEME_COLOR_KEY]
             || changes[SEASONAL_COLOR_KEY]
-            || changes[WALLPAPER_ENABLED_KEY]
         )) load();
-        if (area === 'local' && changes[WALLPAPER_DATA_KEY]) load();
     });
 
     const reduceMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -194,7 +157,7 @@
         if (!element || element.dataset.njuRippleReady === 'true') return element;
         element.dataset.njuRippleReady = 'true';
         const spawn = (event, centered = false) => {
-            if (element.matches(':disabled') || reduceMotion() || root.dataset.njuGlobalStill === 'true') return;
+            if (element.matches(':disabled') || reduceMotion()) return;
             const rect = element.getBoundingClientRect();
             const size = Math.max(rect.width, rect.height) * 2;
             const x = centered ? rect.width / 2 : event.clientX - rect.left;

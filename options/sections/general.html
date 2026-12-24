@@ -1,31 +1,25 @@
         <section id="section-general" class="settings-section active">
             <div class="card">
-                <div class="field-group-stack">
-                <div class="form-group">
-                    <label class="floating-field">
-                        <input type="text" id="common-name" placeholder="应该如何称呼您？">
-                        <span class="field-label">昵称</span>
-                    </label>
-                </div>
-                <div class="form-group">
-                    <label class="floating-field">
-                        <input type="text" id="common-id" placeholder="此处填写用于自动登录的学号">
-                        <span class="field-label">学号</span>
-                    </label>
-                </div>
-                <div class="form-group">
-                    <label class="floating-field password-field">
-                        <div class="password-wrapper">
-                            <input type="password" id="common-pwd" placeholder="仅用于自动登录加密存储">
-                            <span class="toggle-password" role="button" tabindex="0" aria-label="显示密码">
-                                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                                    <path fill="currentColor" d="M12 5c-7 0-10 7-10 7s3 7 10 7 10-7 10-7-3-7-10-7Zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10Z"/>
-                                </svg>
-                            </span>
-                        </div>
-                        <span class="field-label">统一认证密码</span>
-                    </label>
+                <div class="md3-field-stack">
+                    <div class="md3-field">
+                        <input type="text" id="common-name" placeholder=" ">
+                        <label class="md3-field-label" for="common-name">昵称</label>
+                        <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>昵称</span></legend></fieldset>
                     </div>
+                    <div class="md3-field">
+                        <input type="text" id="common-id" placeholder=" " autocomplete="username">
+                        <label class="md3-field-label" for="common-id">学号</label>
+                        <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>学号</span></legend></fieldset>
+                    </div>
+                    <div class="md3-field md3-field--has-toggle">
+                        <input type="password" id="common-pwd" placeholder=" " autocomplete="new-password">
+                        <label class="md3-field-label" for="common-pwd">统一认证密码</label>
+                        <fieldset class="md3-field-outline" aria-hidden="true"><legend><span>统一认证密码</span></legend></fieldset>
+                        <button type="button" class="md3-toggle-pw" data-toggle-pw="common-pwd" aria-label="显示密码" aria-pressed="false">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                    <p class="secret-status" id="common-pwd-status" aria-live="polite">未配置</p>
                 </div>
             </div>
         </section>

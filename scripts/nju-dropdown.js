@@ -1,6 +1,11 @@
-/* Shared outlined dropdown used by options and message pages. */
+/* Shared outlined dropdown used by options and message pages.
+ * Menu motion sequence/timings ported from MyBlog assets/js/search.js (Apache-2.0 MD3 menu motion). */
 (() => {
     'use strict';
+
+    const CHECK_SVG = '<svg class="nju-dropdown-check" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 12 4 4 8-8"/></svg>';
+    const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+
     class NjuDropdown {
         constructor(el) {
             this.el = el;
@@ -12,8 +17,44 @@
             this._onChange = null;
             this._onThisDocClick = event => { if (!el.contains(event.target)) this.close(); };
             this._card = el.closest('.card');
+            this._motion = [];
+            this._sequence = 0;
             el._njuDropdown = this;
             this.init();
+        }
+
+        _cancelMotion() {
+            this._motion.forEach(anim => anim.cancel());
+            this._motion = [];
+        }
+
+        _animate(element, keyframes, timing) {
+            if (typeof element?.animate !== 'function') return null;
+            const animation = element.animate(keyframes, { fill: 'both', ...timing });
+            this._motion.push(animation);
+            return animation;
+        }
+
+        _complete(animation, token, callback) {
+            if (!animation?.finished) {
+                if (token === this._sequence) { this._cancelMotion(); callback(); }
+                return;
+            }
+            animation.finished.then(() => {
+                if (token !== this._sequence) return;
+                this._cancelMotion();
+                callback();
+            }).catch(() => {});
+        }
+
+        _decorateOption(option) {
+            if (option.querySelector('.nju-dropdown-check')) return;
+            const label = document.createElement('span');
+            label.className = 'nju-dropdown-option-label';
+            label.textContent = option.textContent;
+            option.textContent = '';
+            option.insertAdjacentHTML('afterbegin', CHECK_SVG);
+            option.appendChild(label);
         }
 
         init() {
@@ -27,10 +68,12 @@
             this.bindOptions();
             this.setValue(this._value, true);
             this.menu.hidden = true;
+            this.menu.setAttribute('aria-hidden', 'true');
         }
 
         bindOptions() {
             this.options.forEach(option => {
+                this._decorateOption(option);
                 option.tabIndex = -1;
                 option.setAttribute('role', 'option');
                 option.addEventListener('click', () => { this.setValue(option.dataset.value); this.close(); this.trigger.focus(); });
@@ -46,20 +89,82 @@
 
         open() {
             if (this.select?.matches(':disabled')) return;
-            NjuDropdown.closeAll();
+            NjuDropdown.closeAll(this.el);
+            const token = ++this._sequence;
+            this._cancelMotion();
+
+            const rect = this.trigger.getBoundingClientRect();
+            const margin = 12;
+            const spaceBelow = window.innerHeight - rect.bottom - margin;
+            const spaceAbove = rect.top - margin;
+
             this.menu.hidden = false;
+            this.menu.setAttribute('aria-hidden', 'false');
+            this.menu.style.maxHeight = '';
+            const fullHeight = Math.min(256, this.menu.scrollHeight || 192);
+            const upward = spaceBelow < Math.min(fullHeight, 180) && spaceAbove > spaceBelow;
+            const maxAvail = Math.max(48, Math.min(256, upward ? spaceAbove : spaceBelow));
+            const height = Math.min(fullHeight, maxAvail);
+
+            this.el.dataset.placement = upward ? 'above' : 'below';
+            this.menu.style.maxHeight = `${maxAvail}px`;
             if (this._card) { this._card.style.position = 'relative'; this._card.style.zIndex = '100'; }
             this.el.classList.add('open');
             this.trigger.setAttribute('aria-expanded', 'true');
             document.addEventListener('pointerdown', this._onThisDocClick);
+
+            if (reducedMotion()) {
+                delete this.menu.dataset.motion;
+                return;
+            }
+
+            this.menu.dataset.motion = 'opening';
+            const timing = { duration: 500, easing: 'cubic-bezier(.3,0,0,1)' };
+            const surface = this._animate(this.menu, [{ height: '0px' }, { height: `${height}px` }], timing);
+            this._animate(this.menu, [{ opacity: 0 }, { opacity: 1 }], { duration: 50 });
+            const order = upward ? [...this.options].reverse() : this.options;
+            order.forEach((option, i) => {
+                this._animate(option, [{ opacity: 0 }, { opacity: 1 }], { duration: 250, delay: i * 250 / Math.max(1, this.options.length) });
+            });
+            this._complete(surface, token, () => {
+                this.menu.style.height = '';
+                delete this.menu.dataset.motion;
+            });
         }
 
-        close() {
-            this.menu.hidden = true;
-            if (this._card) { this._card.style.zIndex = ''; this._card.style.position = ''; }
+        close(immediate = false) {
+            if (this.menu.hidden && !this.el.classList.contains('open')) return;
+            const token = ++this._sequence;
+            const wasHeight = this.menu.getBoundingClientRect().height || 0;
+            const wasOpacity = Number(getComputedStyle(this.menu).opacity) || 1;
+            this._cancelMotion();
+            document.removeEventListener('pointerdown', this._onThisDocClick);
             this.el.classList.remove('open');
             this.trigger.setAttribute('aria-expanded', 'false');
-            document.removeEventListener('pointerdown', this._onThisDocClick);
+            this.menu.setAttribute('aria-hidden', 'true');
+
+            if (immediate || reducedMotion() || wasHeight <= 0) {
+                this.menu.hidden = true;
+                this.menu.style.height = '';
+                delete this.menu.dataset.motion;
+                if (this._card) { this._card.style.zIndex = ''; this._card.style.position = ''; }
+                return;
+            }
+
+            this.menu.dataset.motion = 'closing';
+            const timing = { duration: 150, easing: 'cubic-bezier(.3,0,.8,.15)' };
+            const surface = this._animate(this.menu, [{ height: `${wasHeight}px` }, { height: `${wasHeight * .35}px` }], timing);
+            this._animate(this.menu, [{ opacity: wasOpacity }, { opacity: 0 }], { duration: 50, delay: 100 });
+            const order = this.el.dataset.placement === 'above' ? this.options : [...this.options].reverse();
+            order.forEach((option, i) => {
+                this._animate(option, [{ opacity: 1 }, { opacity: 0 }], { duration: 50, delay: 50 + i * 50 / Math.max(1, this.options.length) });
+            });
+            this._complete(surface, token, () => {
+                this.menu.hidden = true;
+                this.menu.style.height = '';
+                delete this.menu.dataset.motion;
+                if (this._card) { this._card.style.zIndex = ''; this._card.style.position = ''; }
+            });
         }
 
         toggle() { this.el.classList.contains('open') ? this.close() : this.open(); }
@@ -73,7 +178,10 @@
                 option.setAttribute('aria-selected', String(active));
             });
             const selected = this.options.find(option => option.dataset.value === value);
-            if (selected) this.textEl.textContent = selected.textContent;
+            if (selected) {
+                const labelEl = selected.querySelector('.nju-dropdown-option-label');
+                this.textEl.textContent = (labelEl ? labelEl.textContent : selected.textContent).trim();
+            }
             if (!silent && this._onChange) this._onChange(value);
         }
 
@@ -116,8 +224,10 @@
             });
         }
 
-        static closeAll() {
-            document.querySelectorAll('.nju-dropdown.open').forEach(el => el._njuDropdown?.close());
+        static closeAll(exceptEl = null) {
+            document.querySelectorAll('.nju-dropdown.open').forEach(el => {
+                if (el !== exceptEl) el._njuDropdown?.close(true);
+            });
         }
 
         static getById(id) { return document.getElementById(id)?._njuDropdown || null; }
@@ -143,7 +253,7 @@
             const arrow = document.createElement('span');
             arrow.className = 'nju-dropdown-arrow';
             arrow.setAttribute('aria-hidden', 'true');
-            arrow.textContent = '▾';
+            arrow.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
             trigger.append(text, arrow);
             const menu = document.createElement('ul');
             menu.className = 'nju-dropdown-menu';
