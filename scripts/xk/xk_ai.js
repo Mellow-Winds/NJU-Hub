@@ -118,13 +118,17 @@
             let totalCount = 0;
             let html = `<div style="font-weight:800;color:${THEME.PURPLE};margin-bottom:8px;border-bottom:1px solid #eee;padding-bottom:5px;">📋 原始评价 — 点击关闭</div>`;
 
-            for (const [src, label] of Object.entries(SRC_LABELS)) {
+            const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const knownKeys = Object.keys(SRC_LABELS).filter((k) => Array.isArray(srcData[k]) && srcData[k].length > 0);
+            const extraKeys = Object.keys(srcData).filter((k) => !Object.prototype.hasOwnProperty.call(SRC_LABELS, k) && Array.isArray(srcData[k]) && srcData[k].length > 0);
+
+            for (const src of [...knownKeys, ...extraKeys]) {
                 const reviews = srcData[src];
-                if (!reviews || !Array.isArray(reviews) || reviews.length === 0) continue;
+                const label = Object.prototype.hasOwnProperty.call(SRC_LABELS, src) ? SRC_LABELS[src] : `🏷️ ${escapeHtml(src)}`;
                 totalCount += reviews.length;
                 html += `<div style="font-weight:700;color:#333;margin:10px 0 4px;font-size:13px;">${label} (${reviews.length}条)</div>`;
                 reviews.forEach(c => {
-                    const safe = String(c).replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+                    const safe = escapeHtml(c).replace(/\n/g, '<br>');
                     html += `<div class="pop-item">● ${safe}</div>`;
                 });
             }
@@ -189,54 +193,77 @@
         };
     };
 
+    const fetchJsonWithTimeout = async (url, options = {}, timeoutMs = 5000) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            const resp = await fetch(url, { ...options, signal: controller.signal });
+            if (!resp.ok) return null;
+            return await resp.json();
+        } finally {
+            clearTimeout(timer);
+        }
+    };
+
+    const callAIViaBackground = (payload) => new Promise((resolve) => {
+        chrome.runtime.sendMessage({ action: 'callAI', payload }, (response) => {
+            if (chrome.runtime.lastError) {
+                resolve({ success: false, error: chrome.runtime.lastError.message });
+                return;
+            }
+            resolve(response || { success: false, error: '后台无响应' });
+        });
+    });
+
     /**
-     * 三层加载 AI 缓存：Local > GitHub Raw > Built-in
+     * 三层加载 AI 缓存：Local > GitHub Raw (每日刷新) > Built-in
      * 返回最终使用的 aiCache 对象
      */
     const loadAICache = async () => {
-        // Layer 1: 本地缓存
-        let aiCache = GM_getValue(STORAGE.AI_CACHE, null);
-        if (aiCache && Object.keys(aiCache).length > 0) {
-            console.log('[NJU-Hub] AI 缓存: 使用本地缓存 (' + Object.keys(aiCache).length + '条)');
-            return aiCache;
-        }
-
-        // Layer 2: GitHub Raw 每日拉取
+        const localCache = GM_getValue(STORAGE.AI_CACHE, null);
+        const hasLocal = !!(localCache && Object.keys(localCache).length > 0);
         const lastFetch = GM_getValue(STORAGE.AI_LAST_FETCH, 0);
         const now = Date.now();
-        const githubUrl = STORAGE.GITHUB_RAW;
+        const stale = !lastFetch || (now - lastFetch) > 86400000;
 
-        if (!lastFetch || (now - lastFetch) > 86400000) {
+        // Layer 1: 本地缓存未过期，直接使用
+        if (hasLocal && !stale) {
+            console.log('[NJU-Hub] AI 缓存: 使用本地缓存 (' + Object.keys(localCache).length + '条)');
+            return localCache;
+        }
+
+        // Layer 2: GitHub Raw 每日拉取（含 5s 超时）
+        if (stale) {
             try {
                 console.log('[NJU-Hub] AI 缓存: 尝试从 GitHub 拉取...');
-                const resp = await fetch(githubUrl, { cache: 'no-cache' });
-                if (resp.ok) {
-                    const remote = await resp.json();
-                    if (remote && Object.keys(remote).length > 0) {
-                        GM_setValue(STORAGE.AI_CACHE, remote);
-                        GM_setValue(STORAGE.AI_LAST_FETCH, now);
-                        console.log('[NJU-Hub] AI 缓存: GitHub 拉取成功 (' + Object.keys(remote).length + '条)');
-                        return remote;
-                    }
+                const remote = await fetchJsonWithTimeout(STORAGE.GITHUB_RAW, { cache: 'no-cache' }, 5000);
+                if (remote && Object.keys(remote).length > 0) {
+                    GM_setValue(STORAGE.AI_CACHE, remote);
+                    GM_setValue(STORAGE.AI_LAST_FETCH, now);
+                    console.log('[NJU-Hub] AI 缓存: GitHub 拉取成功 (' + Object.keys(remote).length + '条)');
+                    return remote;
                 }
             } catch (e) {
-                console.warn('[NJU-Hub] AI 缓存: GitHub 拉取失败, 回退到内置缓存', e);
+                console.warn('[NJU-Hub] AI 缓存: GitHub 拉取失败, 回退到本地/内置缓存', e);
             }
+        }
+
+        // 已有非空本地缓存时，刷新失败仍保留本地缓存
+        if (hasLocal) {
+            console.log('[NJU-Hub] AI 缓存: 刷新失败，继续使用本地缓存 (' + Object.keys(localCache).length + '条)');
+            return localCache;
         }
 
         // Layer 3: 内置缓存 (data/ai_cache.json)
         try {
             console.log('[NJU-Hub] AI 缓存: 加载内置缓存...');
             const builtinUrl = chrome.runtime.getURL('data/ai_cache.json');
-            const resp = await fetch(builtinUrl);
-            if (resp.ok) {
-                const builtin = await resp.json();
-                if (builtin && Object.keys(builtin).length > 0) {
-                    GM_setValue(STORAGE.AI_CACHE, builtin);
-                    GM_setValue(STORAGE.AI_LAST_FETCH, now);
-                    console.log('[NJU-Hub] AI 缓存: 内置缓存加载成功 (' + Object.keys(builtin).length + '条)');
-                    return builtin;
-                }
+            const builtin = await fetchJsonWithTimeout(builtinUrl, {}, 5000);
+            if (builtin && Object.keys(builtin).length > 0) {
+                GM_setValue(STORAGE.AI_CACHE, builtin);
+                GM_setValue(STORAGE.AI_LAST_FETCH, now);
+                console.log('[NJU-Hub] AI 缓存: 内置缓存加载成功 (' + Object.keys(builtin).length + '条)');
+                return builtin;
             }
         } catch (e) {
             console.warn('[NJU-Hub] AI 缓存: 内置缓存加载失败', e);
@@ -249,10 +276,20 @@
      * 一键 AI 分析：批量处理所有待分析课程
      */
     const analyzeAllPending = async () => {
-        const tasks = window.pendingAITasks || [];
-        if (!tasks.length) {
+        const rawTasks = window.pendingAITasks || [];
+        if (!rawTasks.length) {
             alert('当前页面没有待分析的课程。');
             return;
+        }
+
+        // 按规范化 cacheKey 去重
+        const seenKeys = new Set();
+        const tasks = [];
+        for (const task of rawTasks) {
+            const key = task.cacheKey || `${task.course}#${task.teacher}`;
+            if (seenKeys.has(key)) continue;
+            seenKeys.add(key);
+            tasks.push({ ...task, cacheKey: key });
         }
 
         const useOwnAI = GM_getValue('NJU_USE_OWN_AI', false);
@@ -266,6 +303,7 @@
             alert('请先在插件设置中配置 API Key。');
             return;
         }
+        const baseUrl = String(settings.url || '').trim().replace(/\/+$/, '');
 
         // 更新按钮状态
         const btn = document.getElementById('btn-ai-analyze');
@@ -276,7 +314,7 @@
 
         let done = 0;
         const total = tasks.length;
-        const aiCache = GM_getValue(STORAGE.AI_CACHE, {});
+        const aiCache = GM_getValue(STORAGE.AI_CACHE, {}) || {};
 
         for (const task of tasks) {
             try {
@@ -294,37 +332,31 @@ ${task.comments.map((c, i) => `${i + 1}. ${c}`).join('\n')}
 签到: <一句话总结签到情况>
 总结: <一句话综合评价>`;
 
-                const resp = await fetch(`${settings.url}/chat/completions`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${settings.key}`
-                    },
-                    body: JSON.stringify({
-                        model: settings.model,
-                        messages: [
-                            { role: 'system', content: '你是一个课程评价分析助手，只输出指定格式的分析结果。' },
-                            { role: 'user', content: prompt }
-                        ],
-                        temperature: 0.3,
-                        max_tokens: 500
-                    })
+                const resp = await callAIViaBackground({
+                    apiKey: settings.key,
+                    baseUrl,
+                    model: settings.model,
+                    messages: [
+                        { role: 'system', content: '你是一个课程评价分析助手，只输出指定格式的分析结果。' },
+                        { role: 'user', content: prompt }
+                    ],
+                    temperature: 0.3,
+                    max_tokens: 500
                 });
 
-                if (!resp.ok) {
-                    console.warn(`[NJU-Hub] AI 分析失败 (${task.cacheKey}): HTTP ${resp.status}`);
+                if (!resp.success || !resp.data) {
+                    console.warn(`[NJU-Hub] AI 分析失败 (${task.cacheKey}): ${resp.error || '未知错误'}`);
                     done++;
                     continue;
                 }
 
-                const json = await resp.json();
-                const text = json.choices?.[0]?.message?.content || '';
+                const text = String(resp.data);
 
-                // 解析 AI 返回
+                // 解析 AI 返回（兼容半角/全角冒号与 Markdown 加粗）
                 const result = {};
                 const lines = text.split('\n');
                 for (const line of lines) {
-                    const m = line.match(/^(.+?):\s*(.+)/);
+                    const m = line.replace(/\*\*/g, '').trim().match(/^([^:：]+)[:：]\s*(.+)/);
                     if (m) result[m[1].trim()] = m[2].trim();
                 }
 
@@ -332,16 +364,25 @@ ${task.comments.map((c, i) => `${i + 1}. ${c}`).join('\n')}
                     aiCache[task.cacheKey] = result;
                     GM_setValue(STORAGE.AI_CACHE, aiCache);
 
-                    // 注入 AI 标签到对应 cell
-                    const aiTag = document.createElement('span');
-                    aiTag.className = 'nj-badge';
-                    setAITagState(aiTag, result, task.cacheKey);
+                    if (task.cell) {
+                        // 移除已有 AI 徽章，避免重复追加
+                        task.cell.querySelectorAll('.nj-ai-badge').forEach(el => el.remove());
 
-                    // 在 cell 中追加（需要换行）
-                    const br = document.createElement('br');
-                    br.className = 'nj-br';
-                    task.cell.appendChild(br);
-                    task.cell.appendChild(aiTag);
+                        const aiTag = document.createElement('span');
+                        aiTag.className = 'nj-badge nj-ai-badge';
+                        setAITagState(aiTag, result, task.cacheKey);
+
+                        if (!task.cell.querySelector('.nj-br')) {
+                            const br = document.createElement('br');
+                            br.className = 'nj-br';
+                            task.cell.appendChild(br);
+                        }
+                        task.cell.appendChild(aiTag);
+
+                        const row = task.cell.closest?.('tr.course-tr');
+                        if (row) row.dataset.aiScore = result['综合评分'] || '';
+                    }
+                    if (window.__XK__.applyRowOrder) window.__XK__.applyRowOrder();
                 }
 
                 done++;
@@ -366,23 +407,20 @@ ${task.comments.map((c, i) => `${i + 1}. ${c}`).join('\n')}
      * 存入全局变量 window.__ratingsDB__（不存 chrome.storage，2MB 太大）
      */
     const loadDB = async () => {
-        // 优先尝试 GitHub 获取最新评价库
-        const lastFetch = GM_getValue(STORAGE.AI_LAST_FETCH, 0);
+        const dbFetchKey = STORAGE.DB_LAST_FETCH || 'NJU_DB_LAST_FETCH';
+        const lastFetch = GM_getValue(dbFetchKey, 0);
         const now = Date.now();
 
         if (!lastFetch || (now - lastFetch) > 86400000) {
             try {
                 console.log('[NJU-Hub] 评价库: 尝试从 GitHub 拉取...');
                 const githubUrl = 'https://raw.githubusercontent.com/Mellow-Winds/NJU-Hub/main/data/merged_ratings.json';
-                const resp = await fetch(githubUrl, { cache: 'no-cache' });
-                if (resp.ok) {
-                    const remote = await resp.json();
-                    if (remote && Object.keys(remote).length > 0) {
-                        window.__ratingsDB__ = remote;
-                        GM_setValue(STORAGE.AI_LAST_FETCH, now);
-                        console.log('[NJU-Hub] 评价库: GitHub 拉取成功 (' + Object.keys(remote).length + '门)');
-                        return remote;
-                    }
+                const remote = await fetchJsonWithTimeout(githubUrl, { cache: 'no-cache' }, 5000);
+                if (remote && Object.keys(remote).length > 0) {
+                    window.__ratingsDB__ = remote;
+                    GM_setValue(dbFetchKey, now);
+                    console.log('[NJU-Hub] 评价库: GitHub 拉取成功 (' + Object.keys(remote).length + '门)');
+                    return remote;
                 }
             } catch (e) {
                 console.warn('[NJU-Hub] 评价库: GitHub 拉取失败, 回退到内置', e);
@@ -393,14 +431,11 @@ ${task.comments.map((c, i) => `${i + 1}. ${c}`).join('\n')}
         try {
             console.log('[NJU-Hub] 评价库: 加载内置...');
             const builtinUrl = chrome.runtime.getURL('data/merged_ratings.json');
-            const resp = await fetch(builtinUrl);
-            if (resp.ok) {
-                const builtin = await resp.json();
-                if (builtin && Object.keys(builtin).length > 0) {
-                    window.__ratingsDB__ = builtin;
-                    console.log('[NJU-Hub] 评价库: 内置加载成功 (' + Object.keys(builtin).length + '门)');
-                    return builtin;
-                }
+            const builtin = await fetchJsonWithTimeout(builtinUrl, {}, 5000);
+            if (builtin && Object.keys(builtin).length > 0) {
+                window.__ratingsDB__ = builtin;
+                console.log('[NJU-Hub] 评价库: 内置加载成功 (' + Object.keys(builtin).length + '门)');
+                return builtin;
             }
         } catch (e) {
             console.warn('[NJU-Hub] 评价库: 内置加载失败', e);

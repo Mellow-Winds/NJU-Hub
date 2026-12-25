@@ -14,21 +14,28 @@
  * 5. 解决 Chrome 扩展 Manifest V3 中 Content Script 无法直接访问页面 JS 变量的隔离限制
  */
 (function() {
+    if (window.__NJU_SEEC_XHR_BRIDGE__) return;
+    window.__NJU_SEEC_XHR_BRIDGE__ = true;
+
     const originalSend = XMLHttpRequest.prototype.send;
     const originalOpen = XMLHttpRequest.prototype.open;
-    
+
     XMLHttpRequest.prototype.open = function(method, url) {
-        this._url = url;
+        this._url = url != null ? String(url) : '';
         return originalOpen.apply(this, arguments);
     };
-    
+
     XMLHttpRequest.prototype.send = function() {
-        this.addEventListener('load', function() {
-            if (this._url && this._url.includes('exam/student/course')) {
-                // 抓取到数据，触发自定义事件传给隔离世界的 Content Script
-                window.dispatchEvent(new CustomEvent('seec_data_leak', { detail: this.responseText }));
-            }
-        });
+        if (!this.__seecBridgeBound) {
+            this.__seecBridgeBound = true;
+            this.addEventListener('load', function() {
+                if (this._url && this._url.includes('exam/student/course')) {
+                    if (this.responseType !== '' && this.responseType !== 'text') return;
+                    // 抓取到数据，触发自定义事件传给隔离世界的 Content Script
+                    window.dispatchEvent(new CustomEvent('seec_data_leak', { detail: this.responseText }));
+                }
+            });
+        }
         return originalSend.apply(this, arguments);
     };
 })();

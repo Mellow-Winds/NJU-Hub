@@ -46,7 +46,14 @@
         const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(serialized));
         const fingerprint = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
         const key = `NJU_MESSAGE_ATTEMPT_${payload.requestId}`;
-        const previous = (await chrome.storage.local.get(key))[key];
+        // 清理超过 24 小时的过期尝试记录（不清理当前请求 key）
+        const allStored = await chrome.storage.local.get(null);
+        const nowTs = Date.now();
+        const expiredKeys = Object.entries(allStored)
+            .filter(([k, v]) => k.startsWith('NJU_MESSAGE_ATTEMPT_') && k !== key && v?.createdAt && (nowTs - v.createdAt) >= DAY)
+            .map(([k]) => k);
+        if (expiredKeys.length) await chrome.storage.local.remove(expiredKeys);
+        const previous = allStored[key];
         if (previous?.fingerprint !== undefined && previous.fingerprint !== fingerprint) throw new Error('上次请求尚有记录，请保持原内容重试；修改内容前请在 Resend 控制台确认发送状态。');
         if (previous?.result) return previous.result;
         if (previous && Date.now() - previous.createdAt >= DAY) throw new Error('请求已超过安全重试期限，请先到 Resend 控制台核实状态。');
@@ -69,7 +76,6 @@
                 },
                 body: serialized, signal: AbortSignal.timeout(20000)
             });
-            data = await response.json();
         } catch (_) {
             throw new Error('网络中断或响应异常，发送状态未确认。保持原内容重试，或到 Resend 控制台核实。');
         }
@@ -85,6 +91,11 @@
                 429: '发送频率或额度受限，请稍后重试。'
             };
             throw new Error(errors[response.status] || `Resend 暂时无法处理请求（HTTP ${response.status}），请核实状态后重试。`);
+        }
+        try {
+            data = await response.json();
+        } catch (_) {
+            throw new Error('网络中断或响应异常，发送状态未确认。保持原内容重试，或到 Resend 控制台核实。');
         }
         if (typeof data?.id !== 'string' || !data.id) throw new Error('Resend 未返回邮件 ID，发送状态未确认，请保持原内容重试。');
         const result = { ok: true, id: data.id, scheduledAt: body.scheduled_at || null };

@@ -363,6 +363,10 @@
     };
 
     const init = () => {
+        if (window.__NJU_ELITE_GPA_LOADED__ || document.getElementById('gpa-mini-card') || document.getElementById('gpa-modal-overlay')) {
+            return;
+        }
+        window.__NJU_ELITE_GPA_LOADED__ = true;
         injectStyles();
 
         const miniCard = document.createElement('div');
@@ -411,6 +415,7 @@
         const url = "http://elite.nju.edu.cn/exchangesystem/index/create?pid=380";
         try {
             const response = await fetch(url);
+            if (!response.ok) return null;
             const html = await response.text();
             const parser = new DOMParser();
             const doc = parser.parseFromString(html, 'text/html');
@@ -420,9 +425,11 @@
 
             const gpaRaw = gpaElement.innerText.trim();
             const gpa = parseFloat(gpaRaw);
+            if (!Number.isFinite(gpa)) return null;
             const rankPercentStr = doc.querySelector('input[name="data.pmbfb"]')?.value || "0%";
-            const total = parseInt(doc.querySelector('input[name="data.zyzrs"]')?.value || "0");
-            const rank = Math.round(parseFloat(rankPercentStr) * total / 100);
+            const total = parseInt(doc.querySelector('input[name="data.zyzrs"]')?.value || "0", 10);
+            const pct = parseFloat(rankPercentStr);
+            const rank = (Number.isFinite(pct) && Number.isFinite(total)) ? Math.round(pct * total / 100) : 0;
 
             const cet4 = doc.querySelector('input[name="data.cet4"]')?.value || null;
             const cet6 = doc.querySelector('input[name="data.cet6"]')?.value || null;

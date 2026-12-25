@@ -30,7 +30,7 @@
             comments: [
                 "老师授课认真负责，课堂气氛活跃，非常满意！",
                 "教学内容丰富，由浅入深，非常容易理解。",
-                "老师备备课极其充分，重点突出，获益匪浅。",
+                "老师备课极其充分，重点突出，获益匪浅。",
                 "对学生很有耐心，课后答疑也非常细致。",
                 "教学安排合理，由表及里，逻辑非常清晰。",
                 "课堂互动很多，能充分调动大家的学习积极性。",
@@ -105,12 +105,22 @@
         // 动作 1：处理表单填涂
         async function evaluateForm() {
             let count = 0;
+            const targetNorm = CONFIG.targetText.trim();
             document.querySelectorAll('.bh-radio-label').forEach(label => {
-                if (label.textContent.trim().includes(CONFIG.targetText)) {
+                if (label.textContent.trim() === targetNorm) {
                     label.click();
                     count++;
                 }
             });
+
+            if (count === 0) {
+                console.warn(`[NJU-Auto] 未匹配到「${targetNorm}」选项，暂停自动提交以防死循环。`);
+                toggleAutoRun(false);
+                if (typeof NjuModal?.alert === 'function') {
+                    NjuModal.alert('提示', `当前页面未匹配到「${targetNorm}」选项，已暂停自动评教，请手动确认。`);
+                }
+                return false;
+            }
 
             document.querySelectorAll('textarea').forEach(box => {
                 if (box.value.length < 5) {
@@ -131,6 +141,7 @@
                 submitBtn.click();
                 console.log('[NJU-Auto] 已触发初级提交。');
             }
+            return true;
         }
 
         // 动作 2：状态机主循环
@@ -198,8 +209,13 @@
                 const tab1 = document.querySelector('#tabName-content-1 .jqx-tabs-titleContentWrapper');
 
                 if (tab0 && tab1) {
-                    const num0 = parseInt(tab0.textContent.match(/\d+/) || [0], 10);
-                    const num1 = parseInt(tab1.textContent.match(/\d+/) || [0], 10);
+                    const parseTabCount = (el) => {
+                        const text = el?.textContent || '';
+                        const match = text.match(/\((\d+)\)|（(\d+)）/) || text.match(/(\d+)/);
+                        return parseInt(match ? (match[1] || match[2] || '0') : '0', 10);
+                    };
+                    const num0 = parseTabCount(tab0);
+                    const num1 = parseTabCount(tab1);
 
                     if (num0 === 0 && num1 === 0) {
                         toggleAutoRun(false);

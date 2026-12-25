@@ -32,7 +32,7 @@
 
             if (filterConflict) {
                 const sj = row.querySelector('.sjdd')?.innerText?.trim() || '';
-                if (sj && checkConflict(sj)) hide = true;
+                if (sj && checkConflict(sj, { ignoreSetting: true })) hide = true;
             }
 
             if (!hide && filterFull) {
@@ -57,9 +57,7 @@
         for (const it of items) {
             if (it.querySelector('[data-search="SFCT"], [data-search="SFYM"]')) return it;
         }
-        // 兜底：取第一个 .search-item
-        const first = document.querySelector('.search-container .search-item');
-        return first || null;
+        return null;
     };
 
     /**

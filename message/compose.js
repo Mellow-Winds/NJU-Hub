@@ -88,7 +88,7 @@
         const saved = draft.customTime || {};
         const initial = new Date(draft.scheduledAt || Date.now() + 3600000);
         const start = new Date(); start.setDate(1);
-        const months = Array.from({ length: 2 }, (_, i) => { const d = new Date(start.getFullYear(), start.getMonth() + i, 1); return [`${d.getFullYear()}-${pad(d.getMonth() + 1)}`, `${d.getFullYear()} 年 ${d.getMonth() + 1} 月`]; });
+        const months = Array.from({ length: 3 }, (_, i) => { const d = new Date(start.getFullYear(), start.getMonth() + i, 1); return [`${d.getFullYear()}-${pad(d.getMonth() + 1)}`, `${d.getFullYear()} 年 ${d.getMonth() + 1} 月`]; });
         const selectedMonth = saved.month || `${initial.getFullYear()}-${pad(initial.getMonth() + 1)}`;
         if (!months.some(([v]) => v === selectedMonth)) months.unshift([selectedMonth, `${selectedMonth}（草稿日期）`]);
         options(month, months, selectedMonth); updateDays(); day.value = String(saved.day || initial.getDate());

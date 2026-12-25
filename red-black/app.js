@@ -56,7 +56,7 @@ async function init() {
 async function loadInitialData() {
   const stored = await storageGet([CACHE_KEY, LAST_SYNC_KEY, INITIALIZED_KEY]);
   const cachedCourses = parseRawCourses(stored[CACHE_KEY], '本地缓存');
-  if (stored[INITIALIZED_KEY]) {
+  if (stored[INITIALIZED_KEY] && cachedCourses.length) {
     replaceCourses(cachedCourses, '本地数据库');
     if (stored[LAST_SYNC_KEY]) setSourceLabel(`本地缓存 · ${formatDate(stored[LAST_SYNC_KEY])}`);
     return;
@@ -133,8 +133,9 @@ function parseCourse(key, value, source) {
 
 function collectReviewDetails(value, fieldName = '', inheritedYear = '') {
   const metadataFields = new Set(['teacher', 'teachers', 'courseName', 'name']);
+  if (metadataFields.has(fieldName)) return [];
   const year = getReviewYear(fieldName) || inheritedYear;
-  if (typeof value === 'string') return value.trim() && !metadataFields.has(fieldName) ? [{ text: value.trim(), year }] : [];
+  if (typeof value === 'string') return value.trim() ? [{ text: value.trim(), year }] : [];
   if (Array.isArray(value)) return value.flatMap((item) => collectReviewDetails(item, '', year));
   if (value && typeof value === 'object') {
     return Object.entries(value).flatMap(([key, item]) => collectReviewDetails(item, key, year));
@@ -157,9 +158,10 @@ function addCourseKeys(courses) {
 
 function scoreReviews(reviews) {
   const text = reviews.join(' ');
-  const redWords = ['推荐', '给分高', '给分好', '给分不错', '轻松', '简单', '事少', '好课', '赚到', '友好', '不卷', '舒服', '红'];
-  const blackWords = ['快跑', '不推荐', '压力大', '事多', '很累', '困难', '极难', '很差', '不负责', '地狱', '慎选', '黑'];
-  const redHits = redWords.reduce((sum, word) => sum + (text.includes(word) ? 1 : 0), 0);
+  const positiveText = text.replace(/(?:不太|不是太|不是很|不是特别|并不|不算|没那么|没有那么|毫不|绝不|决不|一点也不|不)\s*(?:推荐|给分高|给分好|给分不错|轻松|简单|事少|好课|赚到|友好|舒服|好)/g, ' ');
+  const redWords = ['推荐', '给分高', '给分好', '给分不错', '轻松', '简单', '事少', '好课', '赚到', '友好', '不卷', '舒服', '红榜'];
+  const blackWords = ['快跑', '不推荐', '压力大', '事多', '很累', '困难', '极难', '很差', '不负责', '地狱', '慎选', '黑榜'];
+  const redHits = redWords.reduce((sum, word) => sum + (positiveText.includes(word) ? 1 : 0), 0);
   const blackHits = blackWords.reduce((sum, word) => sum + (text.includes(word) ? 1 : 0), 0);
   const score = Math.max(18, Math.min(98, Math.round(72 + (redHits - blackHits) * 6 + Math.min(reviews.length, 8))));
   return { score };
@@ -399,7 +401,12 @@ function storageGet(keys) {
 
 function storageSet(values) {
   if (typeof chrome === 'undefined' || !chrome.storage?.local) return Promise.resolve();
-  return new Promise((resolve) => chrome.storage.local.set(values, resolve));
+  return new Promise((resolve, reject) => {
+    chrome.storage.local.set(values, () => {
+      if (chrome.runtime?.lastError) return reject(new Error(chrome.runtime.lastError.message));
+      resolve();
+    });
+  });
 }
 
 function initRipples() { document.querySelectorAll('.ripple-container').forEach(attachRipple); }

@@ -418,7 +418,8 @@ function initCourseModule() {
     }
 
     async function seatableGetBaseToken(apiToken, serverUrl) {
-        const url = `${serverUrl}/api/v2.1/dtable/app-access-token/`;
+        const base = String(serverUrl || '').replace(/\/+$/, '');
+        const url = `${base}/api/v2.1/dtable/app-access-token/`;
         const data = await seatableFetch(url, apiToken);
         if (!data.access_token) throw new Error('返回数据中缺少 access_token');
         return {
@@ -429,13 +430,15 @@ function initCourseModule() {
     }
 
     async function seatableFetchRows(baseToken, dtableServer, dtableUuid, tableName) {
-        const url = `${dtableServer}api/v2/dtables/${dtableUuid}/rows/?table_name=${encodeURIComponent(tableName)}&limit=1000`;
+        const base = String(dtableServer || '').replace(/\/+$/, '');
+        const url = `${base}/api/v2/dtables/${dtableUuid}/rows/?table_name=${encodeURIComponent(tableName)}&limit=1000`;
         const data = await seatableFetch(url, baseToken);
         return data.rows || [];
     }
 
     async function seatableFetchColumns(baseToken, dtableServer, dtableUuid, tableName) {
-        const url = `${dtableServer}api/v2/dtables/${dtableUuid}/columns/?table_name=${encodeURIComponent(tableName)}`;
+        const base = String(dtableServer || '').replace(/\/+$/, '');
+        const url = `${base}/api/v2/dtables/${dtableUuid}/columns/?table_name=${encodeURIComponent(tableName)}`;
         const data = await seatableFetch(url, baseToken);
         if (!data.columns || data.columns.length === 0) throw new Error('未找到列定义');
         const nameToKey = {};
@@ -483,7 +486,7 @@ function initCourseModule() {
         return db;
     }
 
-    async function seatableSync(config) {
+    async function seatableFetchDB(config) {
         const { apiToken, serverUrl, tableName } = config;
         if (!apiToken) throw new Error('API Token 未配置');
         if (!tableName) throw new Error('表名未配置');
@@ -502,43 +505,74 @@ function initCourseModule() {
         const newDB = seatableConvertRows(rows, colMap);
         const courseCount = Object.keys(newDB).length;
         if (courseCount === 0) throw new Error('未找到匹配的列（需要"课程名称"、"授课教师"和"评价"列）');
+        return { newDB, courseCount };
+    }
 
-        return new Promise((resolve, reject) => {
-            chrome.storage.local.get(['NJU_DB'], (data) => {
-                const existingDB = data.NJU_DB || {};
-                let mergedCount = 0;
-                for (const [key, srcObj] of Object.entries(newDB)) {
-                    const newRevs = srcObj['nju_course_ratings'] || [];
-                    if (existingDB[key]) {
-                        let existing = existingDB[key];
-                        // 兼容旧数组格式：转为对象格式
-                        let arr;
-                        if (Array.isArray(existing)) {
-                            arr = existing;
-                            existing = { 'nju_course_ratings': arr };
-                            existingDB[key] = existing;
-                        } else if (existing && typeof existing === 'object') {
-                            arr = existing['nju_course_ratings'] || (existing['nju_course_ratings'] = []);
-                        } else {
-                            arr = [];
-                            existing = { 'nju_course_ratings': arr };
-                            existingDB[key] = existing;
+    function mergeGithubPayloadIntoDB(db, remote) {
+        let merged = 0;
+        for (const [key, val] of Object.entries(remote)) {
+            if (db[key]) {
+                const existing = db[key];
+                if (typeof existing === 'object' && !Array.isArray(existing) && typeof val === 'object' && !Array.isArray(val)) {
+                    for (const [src, revs] of Object.entries(val)) {
+                        if (src === 'reviews' && existing.reviews && typeof existing.reviews === 'object') {
+                            for (const [reviewSource, reviewTexts] of Object.entries(revs)) {
+                                if (!Array.isArray(reviewTexts)) continue;
+                                const prior = existing.reviews[reviewSource] || [];
+                                const set = new Set([...prior, ...reviewTexts]);
+                                if (set.size > prior.length) { existing.reviews[reviewSource] = Array.from(set); merged++; }
+                            }
+                            continue;
                         }
-                        const beforeSize = arr.length;
-                        const set = new Set(arr);
-                        newRevs.forEach(c => set.add(c));
-                        existing['nju_course_ratings'] = Array.from(set);
-                        if (existing['nju_course_ratings'].length > beforeSize) mergedCount++;
-                    } else {
-                        existingDB[key] = srcObj;
-                        mergedCount++;
+                        if (!Array.isArray(revs)) continue;
+                        if (!existing[src]) { existing[src] = revs; merged++; }
+                        else {
+                            const set = new Set([...existing[src], ...revs]);
+                            if (set.size > existing[src].length) { existing[src] = Array.from(set); merged++; }
+                        }
                     }
+                } else if (Array.isArray(existing) && Array.isArray(val)) {
+                    const set = new Set([...existing, ...val]);
+                    if (set.size > existing.length) { db[key] = Array.from(set); merged++; }
+                } else {
+                    db[key] = val; merged++;
                 }
-                chrome.storage.local.set({ NJU_DB: existingDB, seatable_last_sync: Date.now() }, () => {
-                    resolve({ courseCount, mergedCount, totalCourses: Object.keys(existingDB).length });
-                });
-            });
-        });
+            } else {
+                db[key] = val; merged++;
+            }
+        }
+        return merged;
+    }
+
+    function mergeSeatablePayloadIntoDB(existingDB, newDB) {
+        let mergedCount = 0;
+        for (const [key, srcObj] of Object.entries(newDB)) {
+            const newRevs = srcObj['nju_course_ratings'] || [];
+            if (existingDB[key]) {
+                let existing = existingDB[key];
+                let arr;
+                if (Array.isArray(existing)) {
+                    arr = existing;
+                    existing = { 'nju_course_ratings': arr };
+                    existingDB[key] = existing;
+                } else if (existing && typeof existing === 'object') {
+                    arr = existing['nju_course_ratings'] || (existing['nju_course_ratings'] = []);
+                } else {
+                    arr = [];
+                    existing = { 'nju_course_ratings': arr };
+                    existingDB[key] = existing;
+                }
+                const beforeSize = arr.length;
+                const set = new Set(arr);
+                newRevs.forEach(c => set.add(c));
+                existing['nju_course_ratings'] = Array.from(set);
+                if (existing['nju_course_ratings'].length > beforeSize) mergedCount++;
+            } else {
+                existingDB[key] = srcObj;
+                mergedCount++;
+            }
+        }
+        return mergedCount;
     }
 
     const SEATABLE_TOKEN = '00f50a5653ad7f17f018fbc3a8a88d141ad33e23';
@@ -567,52 +601,14 @@ function initCourseModule() {
             syncReviewsBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:middle;margin-right:4px;"><path fill="currentColor" d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>同步中...';
             setSyncStatus('');
 
-            // 并行拉取 GitHub + SeaTable
+            // 并行拉取 GitHub + SeaTable，统一进行一次 get -> merge -> set 避免并发覆盖
             const githubPromise = (async () => {
                 const remote = await githubFetch(GITHUB_REVIEWS_URL);
                 if (!remote || Object.keys(remote).length === 0) throw new Error('远程数据为空');
-                const data = await chrome.storage.local.get(['NJU_DB']);
-                const db = data.NJU_DB || {};
-                let merged = 0;
-                for (const [key, val] of Object.entries(remote)) {
-                    if (db[key]) {
-                        const existing = db[key];
-                        if (typeof existing === 'object' && !Array.isArray(existing) && typeof val === 'object' && !Array.isArray(val)) {
-                            for (const [src, revs] of Object.entries(val)) {
-                                if (src === 'reviews' && existing.reviews && typeof existing.reviews === 'object') {
-                                    for (const [reviewSource, reviewTexts] of Object.entries(revs)) {
-                                        if (!Array.isArray(reviewTexts)) continue;
-                                        const prior = existing.reviews[reviewSource] || [];
-                                        const set = new Set([...prior, ...reviewTexts]);
-                                        if (set.size > prior.length) { existing.reviews[reviewSource] = Array.from(set); merged++; }
-                                    }
-                                    continue;
-                                }
-                                if (!Array.isArray(revs)) continue;
-                                if (!existing[src]) { existing[src] = revs; merged++; }
-                                else {
-                                    const set = new Set([...existing[src], ...revs]);
-                                    if (set.size > existing[src].length) { existing[src] = Array.from(set); merged++; }
-                                }
-                            }
-                        } else if (Array.isArray(existing) && Array.isArray(val)) {
-                            const set = new Set([...existing, ...val]);
-                            if (set.size > existing.length) { db[key] = Array.from(set); merged++; }
-                        } else {
-                            db[key] = val; merged++;
-                        }
-                    } else {
-                        db[key] = val; merged++;
-                    }
-                }
-                await chrome.storage.local.set({ NJU_DB: db });
-                return { merged, total: Object.keys(remote).length };
+                return { remote, total: Object.keys(remote).length };
             })();
 
-            const seatablePromise = (async () => {
-                const result = await seatableSync({ apiToken: SEATABLE_TOKEN, serverUrl: SEATABLE_SERVER, tableName: SEATABLE_TABLE });
-                return { merged: result.mergedCount || 0, total: result.courseCount || 0 };
-            })();
+            const seatablePromise = seatableFetchDB({ apiToken: SEATABLE_TOKEN, serverUrl: SEATABLE_SERVER, tableName: SEATABLE_TABLE });
 
             const [githubResult, seatableResult] = await Promise.allSettled([githubPromise, seatablePromise]);
 
@@ -625,9 +621,21 @@ function initCourseModule() {
             if (!seatableOk) console.warn('[NJU-Hub] SeaTable 同步失败:', seatableResult.reason);
 
             if (githubOk || seatableOk) {
+                const stored = await chrome.storage.local.get(['NJU_DB']);
+                const mergedDB = stored.NJU_DB || {};
                 const parts = [];
-                if (githubOk) parts.push(`GitHub: ${githubInfo.total} 门课程`);
-                if (seatableOk) parts.push(`SeaTable: 合并 ${seatableInfo.merged} 门`);
+                const updatePayload = {};
+                if (githubOk) {
+                    mergeGithubPayloadIntoDB(mergedDB, githubInfo.remote);
+                    parts.push(`GitHub: ${githubInfo.total} 门课程`);
+                }
+                if (seatableOk) {
+                    const mergedCount = mergeSeatablePayloadIntoDB(mergedDB, seatableInfo.newDB);
+                    updatePayload.seatable_last_sync = Date.now();
+                    parts.push(`SeaTable: 合并 ${mergedCount} 门`);
+                }
+                updatePayload.NJU_DB = mergedDB;
+                await chrome.storage.local.set(updatePayload);
                 setSyncStatus(`同步完成！${parts.join('，')}`);
             } else {
                 setSyncStatus('同步失败：GitHub 和 SeaTable 均无法连接，请稍后重试', true);
@@ -635,7 +643,7 @@ function initCourseModule() {
 
             syncReviewsBtn.disabled = false;
             syncReviewsBtn.innerHTML = origHTML;
-            renderDataManager();
+            if (typeof window._renderDataManager === 'function') window._renderDataManager();
         };
     }
 
@@ -671,7 +679,7 @@ function initCourseModule() {
 
             syncAIBtn.disabled = false;
             syncAIBtn.innerHTML = origHTML;
-            renderDataManager();
+            if (typeof window._renderDataManager === 'function') window._renderDataManager();
         };
     }
 

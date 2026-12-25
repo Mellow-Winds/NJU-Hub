@@ -21,11 +21,14 @@
     const TOGGLE_KEY = 'toggle-seec-workpanel';
     const IGNORE_KEY = 'gemini_ignored_tasks';
 
-    // 从 chrome.storage.local 读取开关（与 options/popup 的写入方式一致）
-    chrome.storage.local.get([TOGGLE_KEY, 'ui_theme_color'], (result) => {
+    // 从 chrome.storage.local 读取开关，从 chrome.storage.sync 读取主题色（与 options.js 一致）
+    Promise.all([
+        chrome.storage.local.get([TOGGLE_KEY]),
+        chrome.storage.sync.get(['ui_theme_color'])
+    ]).then(([result, syncResult]) => {
         // 显示增强开关默认开启；课件下载按钮始终初始化，不受此开关影响。
         const displayEnabled = result[TOGGLE_KEY] !== false;
-        const theme = result.ui_theme_color;
+        const theme = syncResult?.ui_theme_color;
         if (displayEnabled && typeof theme === 'string' && /^#[\da-f]{6}$/i.test(theme)) {
             document.documentElement.style.setProperty('--lms-main', theme);
             document.documentElement.style.setProperty('--lms-rgb', [1, 3, 5].map(index => parseInt(theme.slice(index, index + 2), 16)).join(', '));
@@ -36,7 +39,13 @@
 
     function startEnhancement(displayEnabled = true) {
     let taskMap = {};
-    let ignoredTasks = JSON.parse(localStorage.getItem(IGNORE_KEY) || '[]');
+    let ignoredTasks = [];
+    try {
+        const parsed = JSON.parse(localStorage.getItem(IGNORE_KEY) || '[]');
+        ignoredTasks = Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+        ignoredTasks = [];
+    }
 
     // ==========================================
     // 1. 世界穿锁：注入主世界 XHR 窃听器
@@ -150,6 +159,7 @@
             const parts = timeStr.split('—');
             const endTimeStr = parts[parts.length - 1].trim();
             const diff = new Date(endTimeStr).getTime() - Date.now();
+            if (!Number.isFinite(diff)) return null;
             if (diff <= 0) return { text: "已逾期", level: 'expired' };
             const days = Math.floor(diff / 86400000), hours = Math.floor((diff % 86400000) / 3600000);
             if (days > 0) return { text: `剩余 ${days}天 ${hours}时`, level: days < 3 ? 'warning' : 'normal' };
@@ -193,7 +203,7 @@
             else if (score === 100) { targetGrid = "done"; cardClass += " gemini-card-success"; badgeClass += " badge-success"; statusText = "100分"; }
             else {
                 targetGrid = "todo"; cardClass += " gemini-card-error"; badgeClass += " badge-error"; statusText = score !== undefined ? `${score}分` : "未参加";
-                if (score === '待批改') { statusText = "待批改"; cardClass = cardClass.replace('error', 'warning'); badgeClass = "badge-warning"; }
+                if (score === '待批改') { statusText = "待批改"; cardClass = cardClass.replace('error', 'warning'); badgeClass = "gemini-status-badge badge-warning"; }
                 if (ddl && ddl.level === 'urgent') { cardClass += " gemini-urgent-card"; countdownColor = "#ff4d4f"; }
             }
 
@@ -489,19 +499,34 @@
         settingBtn.innerHTML = '设置';
         document.body.appendChild(settingBtn);
         settingBtn.onclick = () => {
-            const mask = document.createElement('div'); mask.className = 'gemini-mask';
+            if (document.getElementById('gemini-setting-mask')) return;
+            const mask = document.createElement('div');
+            mask.id = 'gemini-setting-mask';
+            mask.className = 'gemini-mask';
             const tasks = Object.keys(taskMap).length > 0 ? Object.keys(taskMap) : Array.from(document.querySelectorAll('.task-title')).map(n => n.innerText.trim());
             const taskHtml = [...new Set(tasks)].map(t => `<div class="gemini-task-opt"><span style="font-size:14px; font-weight:600; color:#333;">${t}</span><input type="checkbox" class="gemini-ios-switch" data-task="${t}" ${!ignoredTasks.includes(t) ? 'checked' : ''}></div>`).join('');
             mask.innerHTML = `<div class="gemini-panel"><div class="gemini-panel-header"><span>选择哪些作业显示在任务列表</span><span style="cursor:pointer; color:#999;" id="gemini-close-setting">×</span></div><div class="gemini-panel-body"><div style="font-size:12px;color:#888;padding-top:12px">开启表示显示，关闭表示隐藏。</div>${taskHtml || '<div style="text-align:center; color:#999; padding:20px;">请先打开“任务”页加载数据</div>'}</div></div>`;
             document.body.appendChild(mask);
+            const closeSetting = () => {
+                document.removeEventListener('keydown', onKey);
+                mask.style.animation = 'fadeIn 0.3s reverse';
+                setTimeout(() => { mask.remove(); processAssignments(true); }, 280);
+            };
+            const onKey = (ev) => { if (ev.key === 'Escape') closeSetting(); };
+            document.addEventListener('keydown', onKey);
+            mask.onclick = (ev) => { if (ev.target === mask) closeSetting(); };
             mask.querySelectorAll('.gemini-ios-switch').forEach(sw => sw.onchange = (e) => { const tName = e.target.dataset.task; if (!e.target.checked) { if (!ignoredTasks.includes(tName)) ignoredTasks.push(tName); } else { ignoredTasks = ignoredTasks.filter(t => t !== tName); } localStorage.setItem(IGNORE_KEY, JSON.stringify(ignoredTasks)); });
-            mask.querySelector('#gemini-close-setting').onclick = () => { mask.style.animation = 'fadeIn 0.3s reverse'; setTimeout(() => { mask.remove(); processAssignments(true); }, 280); };
+            mask.querySelector('#gemini-close-setting').onclick = closeSetting;
         };
     }
 
     // 6. 报错清洗与初始唤醒
     if (displayEnabled) {
-        new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1 && (n.innerText?.includes('SQL') || n.innerText?.includes('Duplicate'))) n.remove(); }))).observe(document.body, { childList: true, subtree: true });
+        new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
+            if (n.nodeType !== 1) return;
+            const toast = n.matches?.('.el-message--error') ? n : n.querySelector?.('.el-message--error');
+            if (toast && (toast.innerText?.includes('SQL') || toast.innerText?.includes('Duplicate'))) toast.remove();
+        }))).observe(document.body, { childList: true, subtree: true });
         let clicked = false; const clickTimer = setInterval(() => { const tab = document.getElementById('tab-task'); if (tab && !clicked) { if(!tab.classList.contains('is-active')) tab.click(); clicked = true; clearInterval(clickTimer); } }, 100); setTimeout(() => clearInterval(clickTimer), 5000);
     }
 

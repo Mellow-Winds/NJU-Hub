@@ -18,7 +18,8 @@
      * @returns {string}
      */
     const buildStandaloneHtml = (meta, courses) => {
-        const css = window.__SCHED__.gridCssFor(meta.h || 44, true);
+        const nrows = window.__SCHED__.computeRowCount ? window.__SCHED__.computeRowCount(courses) : undefined;
+        const css = window.__SCHED__.gridCssFor(meta.h || 44, true, nrows);
         const body = window.__SCHED__.buildGridHtml(meta, courses);
         return '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">' +
             '<title>' + (meta.season || '课表') + ' 已选+预选 课表</title><style>' + css + '</style></head>' +
@@ -33,7 +34,8 @@
      */
     const downloadHtml = async (meta, courses) => {
         const html = buildStandaloneHtml(meta, courses);
-        const filename = '课表_' + (meta.season || '课程') + '_已选加预选.html';
+        const safeSeason = String(meta.season || '课程').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/^[. ]+|[. ]+$/g, '') || '课程';
+        const filename = '课表_' + safeSeason + '_已选加预选.html';
         try {
             const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
             const url = URL.createObjectURL(blob);

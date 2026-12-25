@@ -68,6 +68,8 @@
             // 轮询 iframe 的 URL，当连续 3 次 (150ms) 不变时认为重定向链已稳定
             iframe.onload = () => {
                 if (settled) return;
+                if (timer) { clearInterval(timer); timer = null; }
+                stableCount = 0;
                 // 开始轮询 URL 稳定性
                 timer = setInterval(() => {
                     if (settled) return;

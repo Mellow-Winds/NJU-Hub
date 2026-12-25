@@ -12,8 +12,8 @@
 
     window.__SCHED__ = window.__SCHED__ || {};
 
-    const NROWS = 11;                                          // 每天 11 节
-    const DAYS = ['星期一', '星期二', '星期三', '星期四', '星期五'];
+    const NROWS = 12;                                          // 每天默认 12 节
+    const DAYS = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
     const BADGE_COLORS = { sel: '#2f6ad0', pre: '#d89a00', pre_cf: '#d33838' };
 
     // ============ 1. 网格 CSS（与导出的单文件 HTML 共用同一份，固定浅色不随主题反转） ============
@@ -54,10 +54,11 @@
         '.amb{color:#9a6b00;font-weight:600}';
 
     /** @param {number} H 每节高度 px @param {boolean} includeBase 是否含 body/reset 基础规则（仅导出用） */
-    const gridCssFor = (H, includeBase) => {
+    const gridCssFor = (H, includeBase, nrows = NROWS) => {
         const h = H || 44;
+        const rows = Math.max(NROWS, nrows || NROWS);
         const css = GRID_CSS_TEMPLATE
-            .replace(/@@AXISH@@/g, String(NROWS * h))
+            .replace(/@@AXISH@@/g, String(rows * h))
             .replace(/@@H@@/g, String(h))
             .replace(/@@H1@@/g, String(h - 1));
         return (includeBase ? BASE_CSS : '') + css;
@@ -161,6 +162,14 @@
         '<span><span class="dot" style="background:#ffd8d8;border-color:#d33838"></span>预选 · 撞已选必修</span>' +
         '<span style="color:#888">同节左右并排=时间冲突 · 虚线框=同槽抢课池（多门择一）</span></div>';
 
+    const computeRowCount = (courses) => {
+        const maxEnd = (courses || []).filter(c => !c.parseFail).reduce((m, c) => Math.max(m, (c.e || 1) - 1), NROWS);
+        return Math.max(NROWS, maxEnd);
+    };
+
+    const computeDayCount = (courses) =>
+        (courses || []).some(c => !c.parseFail && c.day >= 6 && c.day <= 7) ? 7 : 5;
+
     /**
      * 生成 .wrap 内部完整课表 HTML（h1/副标题/图例/网格/清单）
      * @param {object} meta  @param {Array} courses（含 parseFail 的课程不渲染）
@@ -168,18 +177,20 @@
     const buildGridHtml = (meta, courses) => {
         const H = meta.h || 44;
         const renderable = courses.filter(c => !c.parseFail);
+        const rowCount = computeRowCount(renderable);
+        const dayCount = computeDayCount(renderable);
 
-        // 节次轴（1-11）
+        // 节次轴（1-rowCount）
         const axisParts = ['<div class="axis"><div class="ah"></div><div class="ab">'];
-        for (let i = 1; i <= NROWS; i++) {
+        for (let i = 1; i <= rowCount; i++) {
             axisParts.push('<div class="ts" style="top:' + (i - 1) * H + 'px;height:' + H +
                 'px;line-height:' + H + 'px">' + i + '</div>');
         }
         axisParts.push('</div></div>');
 
-        // 周一至周五 5 列
+        // 周一至周五（存在周末课程时自动扩展至 7 列）
         const cols = [];
-        for (let d = 1; d <= 5; d++) {
+        for (let d = 1; d <= dayCount; d++) {
             const dayCourses = renderable.filter(c => c.day === d);
             const parts = ['<div class="day"><div class="dayhead">' + DAYS[d - 1] + '</div><div class="body">'];
             for (const item of layoutDay(dayCourses)) {
@@ -207,9 +218,9 @@
 
     let _styleEl = null;
 
-    /** 注入网格样式（仅一次；H 变化时更新） */
-    const ensureGridStyle = (H) => {
-        const css = gridCssFor(H, false);
+    /** 注入网格样式（仅一次；H 或行数变化时更新） */
+    const ensureGridStyle = (H, nrows = NROWS) => {
+        const css = gridCssFor(H, false, nrows);
         if (!_styleEl) {
             _styleEl = document.createElement('style');
             _styleEl.id = 'schedule-grid-style';
@@ -220,12 +231,12 @@
 
     /** 渲染到页面容器 */
     const renderGrid = (container, meta, courses) => {
-        ensureGridStyle(meta.h);
+        ensureGridStyle(meta.h, computeRowCount(courses));
         container.innerHTML = '<div class="wrap">' + buildGridHtml(meta, courses) + '</div>';
     };
 
     Object.assign(window.__SCHED__, {
-        NROWS, DAYS, gridCssFor, clusterGroups, laneAssign, layoutDay,
+        NROWS, DAYS, gridCssFor, computeRowCount, computeDayCount, clusterGroups, laneAssign, layoutDay,
         courseBlockHtml, poolBlockHtml, buildGridHtml, renderGrid
     });
 })();

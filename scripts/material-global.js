@@ -88,9 +88,11 @@
     const apply = () => {
         const mode = 'liquid-glass';
         root.dataset.njuGlobalMode = mode;
-        if (root.dataset?.theme === 'dark') root.dataset.theme = 'light';
-        else if (typeof root.removeAttribute === 'function' && typeof root.getAttribute === 'function' && root.getAttribute('data-theme') === 'dark') {
-            root.removeAttribute('data-theme');
+        if (pageName() !== 'host') {
+            if (root.dataset?.theme === 'dark') root.dataset.theme = 'light';
+            else if (typeof root.removeAttribute === 'function' && typeof root.getAttribute === 'function' && root.getAttribute('data-theme') === 'dark') {
+                root.removeAttribute('data-theme');
+            }
         }
         root.style.setProperty('--nju-global-blur', `${defaults.blur}px`);
         root.style.setProperty('--nju-global-opacity', `${defaults.opacity}%`);
@@ -115,12 +117,14 @@
             root.style.removeProperty('--nju-global-gradient-b');
             root.style.removeProperty('--nju-global-gradient-c');
         } else if (blueGradientActive) {
+            window.NjuSeasonalBackground?.stop?.();
             const gradient = createThemeGradient(state.themeColor);
             root.style.setProperty('--nju-global-gradient-angle', gradient.angle);
             root.style.setProperty('--nju-global-gradient-a', gradient.a);
             root.style.setProperty('--nju-global-gradient-b', gradient.b);
             root.style.setProperty('--nju-global-gradient-c', gradient.c);
         } else {
+            window.NjuSeasonalBackground?.stop?.();
             root.style.removeProperty('--nju-global-gradient-angle');
             root.style.removeProperty('--nju-global-gradient-a');
             root.style.removeProperty('--nju-global-gradient-b');

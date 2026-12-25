@@ -17,6 +17,9 @@
 (function () {
     'use strict';
 
+    if (window.__NJU_HUB_NOTIFY_BRIDGE__) return;
+    window.__NJU_HUB_NOTIFY_BRIDGE__ = true;
+
     var delay = 3000;
     try {
         var dAttr = document.documentElement.getAttribute('data-xk-notify-delay');
@@ -29,12 +32,16 @@
     // 最近一次「需要延迟」事件的截止时间戳（0 表示当前无需延迟）
     var notifyUntil = 0;
 
-    // 1. 点击即开启延迟窗口（捕获阶段，先于目标元素自身处理函数；含程序化 click()）
-    document.addEventListener('click', function () {
-        notifyUntil = Date.now() + delay;
-    }, true);
+    function hasVisibleTip() {
+        var tips = document.querySelectorAll('.bh-tip');
+        for (var i = 0; i < tips.length; i++) {
+            var el = tips[i];
+            if (el.offsetParent !== null || el.getClientRects().length > 0) return true;
+        }
+        return false;
+    }
 
-    // 2. 检测 .bh-tip 出现时也开启延迟窗口（兜底）
+    // 仅检测 .bh-tip 通知出现时开启延迟窗口，避免无差别拦截正常点击跳转
     var observer = new MutationObserver(function (muts) {
         for (var i = 0; i < muts.length; i++) {
             var added = muts[i].addedNodes;
@@ -51,10 +58,14 @@
     observer.observe(document.documentElement || document.body, { childList: true, subtree: true });
 
     /**
-     * 在延迟窗口内则延迟执行，否则立即执行
+     * 仅在 .bh-tip 可见或刚触发的延迟窗口内延迟执行，否则立即执行
      */
     function schedule(fn) {
         var remaining = notifyUntil - Date.now();
+        if (remaining <= 0 && hasVisibleTip()) {
+            notifyUntil = Date.now() + delay;
+            remaining = delay;
+        }
         if (remaining > 0) {
             setTimeout(fn, remaining);
         } else {

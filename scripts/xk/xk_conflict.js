@@ -11,31 +11,49 @@
     const { GM_getValue, GM_setValue, STORAGE } = window.__XK__;
     let nextOriginalOrder = 0;
 
-    const CN_NUM = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '日': 7 };
+    const CN_NUM = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '日': 7, '天': 7 };
 
     const THEME = {
         P100: '#1b5e20', P80: '#4caf50', P60: '#fdd835', P40: '#ff9800', P20: '#f44336', P0: '#8e0000'
     };
 
+    const buildWeekSet = (sW, eW, parity) => {
+        const set = new Set();
+        for (let w = sW; w <= eW; w++) {
+            if (parity === 'odd' && w % 2 === 0) continue;
+            if (parity === 'even' && w % 2 === 1) continue;
+            set.add(w);
+        }
+        return set;
+    };
+
     /**
      * 解析课程时间字符串为时间段数组
-     * @param {string} str - 如 "周二 3-4节 1-16周, 周四 5-6节 1-16周"
-     * @returns {Array<{day,sS,eS,sW,eW}>}
+     * @param {string} str - 如 "周二 3-4节 1-16周(单), 星期四 第5节 第3周"
+     * @returns {Array<{day,sS,eS,sW,eW,parity,weeks}>}
      */
     const parseTime = (str) => {
-        const segments = String(str || '').split(/,|，/);
-        let slots = [];
+        const segments = String(str || '').split(/[,，;\n；]+/);
+        const slots = [];
         segments.forEach(seg => {
-            const d = seg.match(/周([一二三四五六日])/);
-            const s = seg.match(/(\d+)-(\d+)节/);
-            const w = seg.match(/(\d+)-(\d+)周/);
+            const d = seg.match(/(?:周|星期)([一二三四五六日天])/);
+            const s = seg.match(/第?(\d+)(?:\s*[-–~至]\s*(\d+))?\s*节/);
+            const w = seg.match(/第?(\d+)(?:\s*[-–~至]\s*(\d+))?\s*周(?:\s*[（(\[]?\s*(单|双)周?\s*[）)\]]?)?/);
             if (d && s && w) {
+                const sS = parseInt(s[1], 10);
+                const eS = s[2] ? parseInt(s[2], 10) : sS;
+                const sW = parseInt(w[1], 10);
+                const eW = w[2] ? parseInt(w[2], 10) : sW;
+                const parityMatch = w[3] || (seg.match(/[（(\[]\s*(单|双)周?\s*[）)\]]|(单|双)周/) || [])[1] || (seg.match(/(单|双)周/) || [])[1];
+                const parity = parityMatch === '单' ? 'odd' : (parityMatch === '双' ? 'even' : 'all');
                 slots.push({
                     day: CN_NUM[d[1]],
-                    sS: parseInt(s[1]),
-                    eS: parseInt(s[2]),
-                    sW: parseInt(w[1]),
-                    eW: parseInt(w[2])
+                    sS,
+                    eS,
+                    sW,
+                    eW,
+                    parity,
+                    weeks: buildWeekSet(sW, eW, parity)
                 });
             }
         });
@@ -45,20 +63,30 @@
     /**
      * 检测目标课程时间是否与已抓取课表冲突
      * @param {string} targetTimeStr - 目标课程时间字符串
+     * @param {{ignoreSetting?: boolean}} [options] - 可选参数；ignoreSetting=true 时忽略预警开关
      * @returns {false|{conflict: true, with: string}}
      */
-    const checkConflict = (targetTimeStr) => {
-        const conflictCheck = GM_getValue('NJU_CONFLICT', true);
-        if (!conflictCheck) return false;
+    const checkConflict = (targetTimeStr, options = {}) => {
+        if (!options.ignoreSetting) {
+            const conflictCheck = GM_getValue('NJU_CONFLICT', true);
+            if (!conflictCheck) return false;
+        }
 
         const mySchedule = GM_getValue('NJU_SCHEDULE', []);
         const targetSlots = parseTime(targetTimeStr);
-        for (let my of mySchedule) {
+        for (const my of mySchedule) {
             const mySlots = parseTime(my.timeStr);
-            for (let tS of targetSlots) {
-                for (let mS of mySlots) {
+            for (const tS of targetSlots) {
+                for (const mS of mySlots) {
                     if (tS.day === mS.day) {
-                        const wOv = Math.max(tS.sW, mS.sW) <= Math.min(tS.eW, mS.eW);
+                        let wOv = false;
+                        if (tS.weeks && mS.weeks) {
+                            for (const wk of tS.weeks) {
+                                if (mS.weeks.has(wk)) { wOv = true; break; }
+                            }
+                        } else {
+                            wOv = Math.max(tS.sW, mS.sW) <= Math.min(tS.eW, mS.eW);
+                        }
                         const sOv = Math.max(tS.sS, mS.sS) <= Math.min(tS.eS, mS.eS);
                         if (wOv && sOv) return { conflict: true, with: my.name };
                     }
@@ -160,13 +188,12 @@
     };
 
     /**
-     * 选中概率排序键（满员/解析失败沉底）
+     * 选中概率排序键（仅解析失败或无数值的「已满」沉底；超额抽签按实际概率降序）
      */
     const getProbSortKey = (row) => {
         const text = row.querySelector('.yxrs')?.innerText?.trim() || '';
         const p = calcProb(text);
         if (!p) return -1;
-        if (isFull(text)) return -1;
         return p.prob;
     };
 

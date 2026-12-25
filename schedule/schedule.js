@@ -6,7 +6,7 @@ let saveTimer = null;
 let syncing = false;
 
 const CLS_LABEL = { sel: '已选', pre: '预选', pre_cf: '预选·撞必修' };
-const DAY_LABELS = ['', '周一', '周二', '周三', '周四', '周五'];
+const DAY_LABELS = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 
 document.addEventListener('DOMContentLoaded', async () => {
     initTheme();
@@ -145,8 +145,8 @@ function courseCardHtml(c, i) {
         '<label class="course-field">班号<input data-field="clsName" value="' + esc(c.clsName) + '" placeholder="如 02班"></label>' +
         '<label class="course-field">教师<input data-field="teacher" value="' + esc(c.teacher) + '"></label>' +
         '<label class="course-field">星期<select data-field="day">' + dayOpts + '</select></label>' +
-        '<label class="course-field">开始节<select data-field="s">' + opts(1, 11, c.s) + '</select></label>' +
-        '<label class="course-field">结束节(不含)<select data-field="e">' + opts(2, 12, c.e) + '</select></label>' +
+        '<label class="course-field">开始节<select data-field="s">' + opts(1, 12, c.s) + '</select></label>' +
+        '<label class="course-field">结束节(不含)<select data-field="e">' + opts(2, 13, c.e) + '</select></label>' +
         '<label class="course-field">周次<input data-field="weeks" value="' + esc(c.weeks) + '" placeholder="如 4-18、7-14单"></label>' +
         '<label class="course-field">教室<input data-field="room" value="' + esc(c.room) + '"></label>' +
         '<label class="course-field">校区<input data-field="campus" value="' + esc(c.campus) + '"></label>' +

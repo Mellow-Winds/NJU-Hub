@@ -14,7 +14,7 @@ Get-ChildItem -Path $sectionsDir -Filter "*.html" | Sort-Object Name | ForEach-O
     $sectionsHtml += "`n<!-- ===== $($_.BaseName) ===== -->`n"
     $sectionsHtml += $content.Trim() + "`n"
 }
-$template = $template -replace '<!--\s*SECTIONS\s*-->', $sectionsHtml
+$template = $template.Replace('<!-- SECTIONS -->', $sectionsHtml)
 
 # 3. 生成 modules/*.js 的 script 标签
 $modulesDir = "options\modules"
@@ -22,7 +22,7 @@ $modulesTags = ""
 Get-ChildItem -Path $modulesDir -Filter "*.js" | Sort-Object Name | ForEach-Object {
     $modulesTags += "`n  <script src=""modules/$($_.Name)""></script>"
 }
-$template = $template -replace '<!--\s*MODULES\s*-->', $modulesTags
+$template = $template.Replace('<!-- MODULES -->', $modulesTags)
 
 # 4. 写回 options.html
 $outPath = "options\options.html"
@@ -37,13 +37,16 @@ if (!$Package) { return }
 $firefox = Get-Content manifest.json -Raw -Encoding UTF8 | ConvertFrom-Json
 $overrides = Get-Content firefox.overrides.json -Raw -Encoding UTF8 | ConvertFrom-Json
 $firefox.background = $overrides.background
-$firefox | Add-Member -NotePropertyName browser_specific_settings -NotePropertyValue $overrides.browser_specific_settings
+$firefox | Add-Member -NotePropertyName browser_specific_settings -NotePropertyValue $overrides.browser_specific_settings -Force
 
 # [Review] 只打包扩展资源，避免将本地开发记录、测试和依赖复制到浏览器目录。
 $resources = @('_locales', 'icons', 'libs', 'message', 'options', 'popup', 'red-black',
     'schedule', 'scripts', 'webportal', 'background.js')
 foreach ($browser in 'chromium', 'firefox') {
     $target = Join-Path $PSScriptRoot "dist/$browser"
+    if (Test-Path -LiteralPath $target) {
+        Remove-Item -LiteralPath $target -Recurse -Force
+    }
     New-Item -ItemType Directory -Path "$target/data" -Force | Out-Null
     Copy-Item -LiteralPath $resources -Destination $target -Recurse -Force
     Copy-Item -LiteralPath data/ai_cache.json,data/merged_ratings.json,data/portal_data.json -Destination "$target/data" -Force

@@ -18,7 +18,7 @@
     const RE_DAY = /周([一二三四五六日天1-7])|星期([一二三四五六日天1-7])|礼拜([一二三四五六日天1-7])/;
     const RE_DAY_STRIP = /周[一二三四五六日天1-7]|星期[一二三四五六日天1-7]|礼拜[一二三四五六日天1-7]/;
     const RE_SEC = /(?:第)?(\d+)(?:-(?:第)?(\d+))?节/;
-    const RE_WEEK = /(?:第)?(\d+)-(?:第)?(\d+)周(?:[\(（]?([单双])[\)）]?)?/;
+    const RE_WEEK = /(?:第)?(\d+(?:-\d+)?(?:\/\d+(?:-\d+)?)*)周(?:\s*[\(（\[]?\s*([单双])周?\s*[\)）\]]?)?/;
 
     /**
      * 解析单个时间段（"周二 7-8节 7-18周 费彝民楼B-820"）
@@ -44,7 +44,8 @@
         let weeks = '';
         const wkMatch = s.match(RE_WEEK);
         if (wkMatch) {
-            weeks = wkMatch[3] ? `${wkMatch[1]}-${wkMatch[2]}${wkMatch[3]}` : `${wkMatch[1]}-${wkMatch[2]}`;
+            const rangeText = wkMatch[1].replace(/\//g, ',');
+            weeks = wkMatch[2] ? `${rangeText}${wkMatch[2]}` : rangeText;
         }
 
         // 教室 = 去掉星期/节次/周次后的剩余文本（如 费彝民楼B-820、教121、馆3-201/103）
@@ -63,8 +64,11 @@
      * @returns {{slots: Array, fail: boolean}} fail=整串无任何可解析时间段
      */
     const parseTimeStr = (str) => {
-        const segments = String(str || '').replace(/(\d)\s*[-–—~～]\s*(\d)/g, '$1-$2')
-            .split(/[\n,，;；]+|(?=(?:周|星期|礼拜)[一二三四五六日天1-7])/);
+        const normalized = String(str || '')
+            .replace(/(\d)\s*[-–—~～]\s*(?:第)?(\d)/g, '$1-$2')
+            // 在按逗号拆分多段之前，保护周次列表内部逗号（如 "1-4,6-16周"）
+            .replace(/((?:\d+(?:-\d+)?\s*[,，]\s*)+\d+(?:-\d+)?)\s*周/g, (m) => m.replace(/[,，]\s*/g, '/'));
+        const segments = normalized.split(/[\n,，;；]+|(?=(?:周|星期|礼拜)[一二三四五六日天1-7])/);
         const slots = [];
         for (const seg of segments) {
             const slot = parseSegment(seg);

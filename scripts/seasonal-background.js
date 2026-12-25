@@ -222,9 +222,18 @@ window.NjuSeasonalBackground = (() => {
     window.addEventListener('pageshow', refresh);
   }
 
+  function stop() {
+    clearTimeout(timer);
+    timer = undefined;
+    if (!started) return;
+    started = false;
+    document.removeEventListener('visibilitychange', onVisible);
+    window.removeEventListener('pageshow', refresh);
+  }
+
   function onVisible() {
     if (!document.hidden) refresh();
   }
 
-  return { palettes, yearColors, getDate, gradient, getTheme, apply, start };
+  return { palettes, yearColors, getDate, gradient, getTheme, apply, start, stop };
 })();

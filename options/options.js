@@ -73,13 +73,51 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     chrome.storage.onChanged.addListener((changes, area) => {
-        if (area !== 'sync') return;
-        if (changes.ui_theme_color) {
-            refreshTheme();
+        if (area === 'sync') {
+            if (changes.ui_theme_color) {
+                refreshTheme();
+            }
+            if (changes[SEASONAL_COLOR_KEY]) {
+                const seasonalToggle = document.getElementById('ui-seasonal-color');
+                if (seasonalToggle) seasonalToggle.checked = changes[SEASONAL_COLOR_KEY].newValue === true;
+            }
+            return;
         }
-        if (changes[SEASONAL_COLOR_KEY]) {
-            const seasonalToggle = document.getElementById('ui-seasonal-color');
-            if (seasonalToggle) seasonalToggle.checked = changes[SEASONAL_COLOR_KEY].newValue === true;
+        if (area !== 'local') return;
+        const toggleMap = {
+            'login_autofill': { id: 'login-autofill', defaultOn: true },
+            'toggle-eval': { id: 'toggle-eval', defaultOn: true },
+            'toggle-spoc-redirect': { id: 'toggle-spoc-redirect', defaultOn: true },
+            'toggle-lms': { id: 'toggle-lms', defaultOn: true },
+            'toggle-seec-workpanel': { id: 'toggle-seec-workpanel', defaultOn: true },
+            'toggle-selearning': { id: 'toggle-selearning', defaultOn: true },
+            'toggle-ehall': { id: 'toggle-ehall', defaultOn: true },
+            'NJU_CONFLICT': { id: 'course-conflict-check', defaultOn: true },
+            'NJU_PIN_FAV': { id: 'course-pin-fav', defaultOn: true },
+            'NJU_USE_OWN_AI': { id: 'course-use-own-ai', defaultOn: false },
+            'NJU_FILTER_CONFLICT': { id: 'course-filter-conflict', defaultOn: false },
+            'NJU_FILTER_FULL': { id: 'course-filter-full', defaultOn: false },
+            'NJU_FILTER_CAMPUS': { id: 'course-filter-campus', defaultOn: false },
+            'lms_video_remove_restrict': { id: 'lms-video-remove-restrict', defaultOn: true },
+            'lms_video_autojump': { id: 'lms-video-autojump', defaultOn: false },
+            'lms_dl_default_all': { id: 'lms-dl-default-all', defaultOn: false },
+            'lms_dl_show_checkbox': { id: 'lms-dl-show-checkbox', defaultOn: true }
+        };
+        for (const [key, spec] of Object.entries(toggleMap)) {
+            if (!changes[key]) continue;
+            const el = document.getElementById(spec.id);
+            if (!el) continue;
+            const val = changes[key].newValue;
+            el.checked = val === undefined || val === null ? spec.defaultOn : (spec.defaultOn ? val !== false : val === true);
+            el.dispatchEvent(new Event('change'));
+        }
+        if (changes.NJU_CAMPUS) {
+            const el = document.getElementById('course-my-campus');
+            if (el?._njuDropdown) el._njuDropdown.setValue(changes.NJU_CAMPUS.newValue || 'XL', true);
+        }
+        if (changes.NJU_SORT_MODE) {
+            const el = document.getElementById('course-sort-mode');
+            if (el?._njuDropdown) el._njuDropdown.setValue(changes.NJU_SORT_MODE.newValue || 'none', true);
         }
     });
 
@@ -363,7 +401,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'common-name', 'student_id', 'login_pass',
         'login_autofill',
         'course_major', 'course_pref', 'course_api_url', 'course_api_key', 'course_model',
-        'NJU_CAMPUS', 'NJU_CONFLICT', 'NJU_PIN_FAV',
+        'NJU_CAMPUS', 'NJU_CONFLICT', 'NJU_PIN_FAV', 'NJU_USE_OWN_AI',
         'NJU_SORT_MODE', 'NJU_FILTER_CONFLICT', 'NJU_FILTER_FULL', 'NJU_FILTER_CAMPUS',
         'NJU_SCHEDULE',
         'seatable_last_sync',
@@ -419,7 +457,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         updateSecretStatus('common-pwd-status', Boolean(data.login_pass), '已保存密码（留空不变，输入将覆盖）');
 
-        setCheck('login-autofill', data.login_autofill);
+        setCheckDefaultOn('login-autofill', data.login_autofill);
 
         setVal('course-major', data.course_major);
         setVal('course-pref', data.course_pref);
