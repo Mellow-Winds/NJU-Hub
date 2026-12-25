@@ -3,7 +3,7 @@
 面向南京大学校园场景的浏览器扩展，集中提供自动登录、成绩查询、选课辅助、课表管理、课程评价、自动评教、办事大厅增强、LMS/SEEC 增强和校园网址导航等功能。
 
 [![Manifest Version](https://img.shields.io/badge/Manifest-V3-blue)](https://developer.chrome.com/docs/extensions/mv3/intro/)
-[![Version](https://img.shields.io/badge/version-26.10.0-%23660874)](https://github.com/Mellow-Winds/NJU-Hub)
+[![Version](https://img.shields.io/badge/version-26.11.0-%23660874)](https://github.com/Mellow-Winds/NJU-Hub)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 ---
@@ -67,7 +67,8 @@
 - 通过评教页面浮动按钮启动，无需额外配置 AI 服务
 
 ### 智汇南雍平台（LMS）增强
-- 为不方便下载的课件提供下载入口
+- 课件下载可切换新版和旧版。新版并发获取 PDF 及 Office 课件的预览授权，Office 预览以 PDF 保存。授权接口不兼容时自动回退，其他格式沿用旧版。
+- 在设置中调整最大并发量（1–100，默认 10）。较高并发可能触发限流，实际传输由浏览器调度。
 
 ### SElearning 平台优化
 - 左侧 Moodle 导航栏支持液态玻璃效果

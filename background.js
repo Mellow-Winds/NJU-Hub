@@ -163,6 +163,18 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         return true;
     }
 
+    if (request.action === 'lmsDownloadState') {
+        if (!sender.url?.startsWith('https://lms.nju.edu.cn/') || !Number.isInteger(request.id)) return false;
+        // 仅返回本扩展发起的下载状态，不向内容脚本传递本地路径或签名地址。
+        chrome.downloads.search({ id: request.id }, ([item] = []) => {
+            if (chrome.runtime.lastError || !item || item.byExtensionId !== chrome.runtime.id) {
+                sendResponse({ ok: false, error: '无法确认下载状态，请检查浏览器下载记录' });
+                return;
+            }
+            sendResponse({ ok: true, state: item.state, error: item.error, mime: item.mime });
+        });
+        return true;
+    }
     if (request.action === 'lmsWorkerDownload' || request.action === 'seecDownload') {
         const isSeec = request.action === 'seecDownload';
         const url = String(request.url || '');

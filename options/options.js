@@ -433,7 +433,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'toggle-spoc-redirect',
         'toggle-lms',
         'lms_video_remove_restrict', 'lms_video_autojump',
-        'lms_dl_default_all', 'lms_dl_show_checkbox',
+        'lms_dl_default_all', 'lms_dl_show_checkbox', 'lms_dl_concurrency',
         'toggle-seec-workpanel', 'toggle-selearning', 'toggle-ehall'
     ];
 
@@ -531,6 +531,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         setCheckDefault('lms-video-remove-restrict', data.lms_video_remove_restrict, true);
         setCheckDefault('lms-video-autojump', data.lms_video_autojump, false);
+        setVal('lms-dl-concurrency', data.lms_dl_concurrency, 10);
         setCheckDefault('lms-dl-default-all', data.lms_dl_default_all, false);
         setCheckDefault('lms-dl-show-checkbox', data.lms_dl_show_checkbox, true);
         setCheckDefaultOn('toggle-seec-workpanel', data['toggle-seec-workpanel']);
@@ -551,6 +552,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const valueOf = (id) => document.getElementById(id)?.value?.trim() || '';
         const checkedOf = (id) => document.getElementById(id)?.checked === true;
 
+        const concurrency = document.getElementById('lms-dl-concurrency');
+        if (!concurrency.checkValidity()) {
+            alert('最大并发量请输入 1 到 100 的整数');
+            concurrency.focus();
+            return;
+        }
         btn.innerText = '正在保存...';
         btn.disabled = true;
         btn.classList.add('saving');
@@ -581,6 +588,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'toggle-lms': checkedOf('toggle-lms'),
             'lms_video_remove_restrict': checkedOf('lms-video-remove-restrict'),
             'lms_video_autojump': checkedOf('lms-video-autojump'),
+            'lms_dl_concurrency': concurrency.valueAsNumber,
             'lms_dl_default_all': checkedOf('lms-dl-default-all'),
             'lms_dl_show_checkbox': checkedOf('lms-dl-show-checkbox'),
             'toggle-seec-workpanel': checkedOf('toggle-seec-workpanel'),
