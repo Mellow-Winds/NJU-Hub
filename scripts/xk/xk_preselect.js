@@ -47,14 +47,41 @@
         }
         return groups.filter(c => !absorbed.has(c));
     };
+    const FIRST_MONDAY_KEY = 'NJU_FIRST_MONDAY';
+    const normalizeWeeksKey = weeks => Array.isArray(weeks) ? [...weeks].sort((a, b) => a - b).join(',') : String(weeks || '').trim();
+    const getNearestPastMonday = () => {
+        const now = new Date();
+        const day = now.getDay();
+        const diff = day === 0 ? 6 : day - 1;
+        const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diff);
+        const pad = n => String(n).padStart(2, '0');
+        return `${monday.getFullYear()}-${pad(monday.getMonth() + 1)}-${pad(monday.getDate())}`;
+    };
     const slotsFor = c => {
-        const raw = Array.isArray(c.slots) ? c.slots : c.day && c.s && c.e ? [c]
-            : window.__SCHED__.parseTimeStr(c.timeStr || c.time || c.timeRaw).slots;
-        const merged = [];
-        for (const slot of raw.filter(s => s.day >= 1 && s.day <= 7 && s.s >= 1 && s.e > s.s && s.e <= 21)
+        const raw = Array.isArray(c.slots) && c.slots.length ? c.slots
+            : c.day && c.s && c.e ? [c]
+            : window.__XK_ICS__?.parseRawTimeSlots
+                ? window.__XK_ICS__.parseRawTimeSlots(c.timeStr || c.time || c.timeRaw)
+                : window.__SCHED__.parseTimeStr(c.timeStr || c.time || c.timeRaw).slots;
+        const seen = new Set();
+        const preserved = [];
+        for (const slot of raw.filter(s => s && s.day >= 1 && s.day <= 7 && s.s >= 1 && s.e > s.s && s.e <= 21)
             .slice().sort((a, b) => a.day - b.day || a.s - b.s || a.e - b.e)) {
+            const room = String(slot.room || '').trim();
+            const weeks = Array.isArray(slot.weeks) ? [...slot.weeks].sort((a, b) => a - b) : (slot.weeks ?? '');
+            const dedupKey = `${slot.day}|${slot.s}|${slot.e}|${normalizeWeeksKey(weeks)}|${room}`;
+            if (seen.has(dedupKey)) continue;
+            seen.add(dedupKey);
+            // 保留原始周次与教室，绝不跨周次/教室合并相邻区间，供 .ics 导出精确使用。
+            preserved.push({ day: slot.day, s: slot.s, e: slot.e, weeks, room });
+        }
+        return preserved;
+    };
+    const visualSlotsFor = c => {
+        const merged = [];
+        for (const slot of slotsFor(c)) {
             const last = merged.at(-1);
-            // 总览只占用一次时间：不同周次/教室的重复、交叠及相邻区间取并集。
+            // 总览网格只占用一次时间区间，不影响 slotsFor 保留的原始周次与教室数据。
             if (last && last.day === slot.day && slot.s <= last.e) last.e = Math.max(last.e, slot.e);
             else merged.push({ day: slot.day, s: slot.s, e: slot.e });
         }
@@ -133,7 +160,7 @@
     const renderTimetable = () => {
         if (!timetable) return;
         const courses = entries();
-        const expanded = courses.flatMap((c, index) => slotsFor(c).map(slot => ({ ...c, ...slot, courseIndex: index })));
+        const expanded = courses.flatMap((c, index) => visualSlotsFor(c).map(slot => ({ ...c, ...slot, courseIndex: index })));
         const H = 48;
         const rows = Math.max(11, ...expanded.map(c => c.e - 1));
         const days = ['一', '二', '三', '四', '五', '六', '日'];
@@ -223,7 +250,7 @@
             refresh();
         }, true);
         const style = document.createElement('style');
-        style.textContent = `.pre-actions{display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:4px}.pre-actions .fav-toggle-btn{margin:0}.pre-toggle-btn{border:1px solid #ddd;border-radius:10px;padding:2px 8px;font-size:11px;white-space:nowrap;cursor:pointer;background:#f8f8f8;color:#666}.pre-toggle-btn.active{background:#8061bd;color:white}#xk-timetable-float{position:fixed;z-index:2147483646;border:0;border-radius:50%;width:52px;height:52px;display:flex;align-items:center;justify-content:center;padding:0;background:#660874;color:white;box-shadow:0 4px 18px #0003;cursor:grab;touch-action:none}#xk-timetable-float svg{width:24px;height:24px;pointer-events:none}#xk-timetable-float:focus-visible{outline:2px solid #660874;outline-offset:4px}#xk-timetable-modal .pre-grid{display:grid;grid-template-columns:44px repeat(7,minmax(100px,1fr));min-width:780px}#xk-timetable-modal .pre-day{text-align:center;background:#344e87;color:white;padding:10px 0}#xk-timetable-modal .pre-day-body{position:relative;border-left:1px solid #dce2ed;background:repeating-linear-gradient(to bottom,#fff 0 47px,#dce2ed 47px 48px)}#xk-timetable-modal .pre-period{height:48px;text-align:center;line-height:48px}#xk-timetable-modal .pre-course{position:absolute;box-sizing:border-box;border-radius:6px;padding:6px;overflow:hidden;overflow-wrap:anywhere;font-size:12px;border-left:3px solid}#xk-timetable-modal .pre-blue{background:#dce9ff;border-color:#2f6ad0}#xk-timetable-modal .pre-amber{background:#fff0cd;border-color:#d89a00}#xk-timetable-modal small{display:block;font-size:10px}#xk-timetable-modal [data-remove]{float:right;cursor:pointer;appearance:none;border:0;background:transparent;color:#888;border-radius:5px;padding:0 3px;font-size:16px;line-height:20px;font-family:inherit;box-shadow:none}#xk-timetable-modal .pre-course strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#xk-timetable-modal .pre-course small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#xk-timetable-modal .xk-body{overflow:auto}#xk-timetable-modal .xk-header button{cursor:pointer}#xk-timetable-modal .pre-heading{display:flex;gap:12px;align-items:center}#xk-pre-manager .pre-empty{text-align:center;color:#999;margin-top:20px;padding:20px}#xk-pre-manager .pre-select-all{background:#eee;color:#333;flex:none;padding:8px 12px}#xk-pre-manager .pre-delete{background:#FF3B30;color:white;flex:none;padding:8px 12px}`;
+        style.textContent = `.pre-actions{display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:4px}.pre-actions .fav-toggle-btn{margin:0}.pre-toggle-btn{border:1px solid #ddd;border-radius:10px;padding:2px 8px;font-size:11px;white-space:nowrap;cursor:pointer;background:#f8f8f8;color:#666}.pre-toggle-btn.active{background:#8061bd;color:white}#xk-timetable-float{position:fixed;z-index:2147483646;border:0;border-radius:50%;width:52px;height:52px;display:flex;align-items:center;justify-content:center;padding:0;background:#660874;color:white;box-shadow:0 4px 18px #0003;cursor:grab;touch-action:none}#xk-timetable-float svg{width:24px;height:24px;pointer-events:none}#xk-timetable-float:focus-visible{outline:2px solid #660874;outline-offset:4px}#xk-timetable-modal .pre-grid{display:grid;grid-template-columns:44px repeat(7,minmax(100px,1fr));min-width:780px}#xk-timetable-modal .pre-day{text-align:center;background:#344e87;color:white;padding:10px 0}#xk-timetable-modal .pre-day-body{position:relative;border-left:1px solid #dce2ed;background:repeating-linear-gradient(to bottom,#fff 0 47px,#dce2ed 47px 48px)}#xk-timetable-modal .pre-period{height:48px;text-align:center;line-height:48px}#xk-timetable-modal .pre-course{position:absolute;box-sizing:border-box;border-radius:6px;padding:6px;overflow:hidden;overflow-wrap:anywhere;font-size:12px;border-left:3px solid}#xk-timetable-modal .pre-blue{background:#dce9ff;border-color:#2f6ad0}#xk-timetable-modal .pre-amber{background:#fff0cd;border-color:#d89a00}#xk-timetable-modal small{display:block;font-size:10px}#xk-timetable-modal [data-remove]{float:right;cursor:pointer;appearance:none;border:0;background:transparent;color:#888;border-radius:5px;padding:0 3px;font-size:16px;line-height:20px;font-family:inherit;box-shadow:none}#xk-timetable-modal .pre-course strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#xk-timetable-modal .pre-course small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#xk-timetable-modal .xk-body{overflow:auto}#xk-timetable-modal .xk-header button{cursor:pointer}#xk-timetable-modal .pre-heading{display:flex;gap:12px;align-items:center}#xk-timetable-modal .xk-modal{position:relative}#xk-timetable-modal .ics-export-overlay{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.36);border-radius:inherit;padding:16px}#xk-timetable-modal .ics-export-overlay[hidden]{display:none}#xk-timetable-modal .ics-export-panel{width:min(380px,100%);background:#fff;border-radius:14px;padding:20px 22px;box-shadow:0 16px 48px rgba(0,0,0,.22);color:#222;font-size:13px}#xk-timetable-modal .ics-export-panel h3{margin:0 0 14px;font-size:16px;color:#660874}#xk-timetable-modal .ics-field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}#xk-timetable-modal .ics-field input[type="date"]{padding:7px 10px;border:1px solid #d0d5dd;border-radius:8px;font-size:13px;color:#222}#xk-timetable-modal .ics-check{display:flex;align-items:center;gap:8px;margin:10px 0 12px;cursor:pointer;font-size:13px}#xk-timetable-modal .ics-preview{padding:9px 11px;border-radius:8px;background:#f5f3ff;color:#4a3366;font-size:12px;line-height:1.5;margin-bottom:14px}#xk-timetable-modal .ics-actions{display:flex;justify-content:flex-end;gap:8px}#xk-pre-manager .pre-empty{text-align:center;color:#999;margin-top:20px;padding:20px}#xk-pre-manager .pre-select-all{background:#eee;color:#333;flex:none;padding:8px 12px}#xk-pre-manager .pre-delete{background:#FF3B30;color:white;flex:none;padding:8px 12px}`;
         document.head.appendChild(style);
         manager = modal('xk-pre-manager', '预选课程管理');
         manager.querySelector('footer').innerHTML = '<div style="display:flex;gap:5px"><button type="button" class="xk-btn pre-select-all" data-all>全选</button><button type="button" class="xk-btn pre-delete" data-delete>移除所选</button></div>';
@@ -235,7 +262,87 @@
         manager.querySelector('[data-delete]').onclick = () => remove([...manager.querySelectorAll('input:checked')].map(c => ({ source: 'pre', id: c.value })));
         timetable = modal('xk-timetable-modal', '我的课表', true);
         timetable.querySelector('footer').style.cssText = 'justify-content:flex-end;gap:8px;';
-        timetable.querySelector('footer').innerHTML = '<button type="button" class="xk-btn" data-edit style="flex:none;padding:8px 14px;background:#eee;color:#333;">编辑</button><button type="button" class="xk-btn" data-import style="flex:none;padding:8px 14px;background:#660874;color:white;">导入已选课程</button>';
+        timetable.querySelector('footer').innerHTML = '<button type="button" class="xk-btn" data-edit style="flex:none;padding:8px 14px;background:#eee;color:#333;">编辑</button><button type="button" class="xk-btn" data-export-ics style="flex:none;padding:8px 14px;background:#344e87;color:white;">导出 .ics</button><button type="button" class="xk-btn" data-import style="flex:none;padding:8px 14px;background:#660874;color:white;">导入已选课程</button>';
+
+        // 课表内嵌导出 .ics 迷你弹窗
+        const icsOverlay = document.createElement('div');
+        icsOverlay.className = 'ics-export-overlay';
+        icsOverlay.hidden = true;
+        icsOverlay.innerHTML = `<div class="ics-export-panel" role="dialog" aria-modal="true" aria-label="导出 .ics 课表"><h3>导出 .ics 课表</h3><label class="ics-field"><span>开学第一周周一</span><input type="date" id="ics-first-monday"></label><label class="ics-check"><input type="checkbox" id="ics-include-preselect"><span>同时包含预选待抽签课程</span></label><div class="ics-preview" id="ics-export-preview"></div><div class="ics-actions"><button type="button" class="xk-btn" data-ics-cancel style="flex:none;padding:7px 14px;background:#eee;color:#333;">取消</button><button type="button" class="xk-btn" data-ics-download style="flex:none;padding:7px 14px;background:#660874;color:white;">下载 .ics</button></div></div>`;
+        timetable.querySelector('.xk-modal').appendChild(icsOverlay);
+
+        const dateInput = icsOverlay.querySelector('#ics-first-monday');
+        const preCheck = icsOverlay.querySelector('#ics-include-preselect');
+        const previewEl = icsOverlay.querySelector('#ics-export-preview');
+        const downloadBtn = icsOverlay.querySelector('[data-ics-download]');
+        const closeIcsDialog = () => {
+            icsOverlay.hidden = true;
+            timetable.querySelector('[data-export-ics]')?.focus({ preventScroll: true });
+        };
+        const updateIcsPreview = () => {
+            const firstMonday = dateInput.value;
+            const includePreselect = !!preCheck.checked;
+            const allEntries = entries();
+            const selCount = allEntries.filter(c => c.source === 'selected').length;
+            const preCount = allEntries.filter(c => c.source !== 'selected').length;
+            const icsApi = window.__XK_ICS__;
+            if (!icsApi) {
+                previewEl.textContent = '导出模块未加载，请刷新页面后重试。';
+                downloadBtn.disabled = true;
+                return;
+            }
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(firstMonday)) {
+                previewEl.textContent = '请选择有效的开学第一周周一日期。';
+                downloadBtn.disabled = true;
+                return;
+            }
+            try {
+                const res = icsApi.buildIcsContent(allEntries, { firstMonday, includePreselect, calName: 'NJU 课表' });
+                const baseMsg = includePreselect
+                    ? `将导出 ${selCount} 门已选课 + ${preCount} 门预选课（共 ${res.eventCount} 个日程）`
+                    : `将导出 ${selCount} 门已选课（共 ${res.eventCount} 个日程）`;
+                const skipMsg = res.skippedCount > 0 ? `；跳过 ${res.skippedCount} 门无有效周次或节次的课程` : '';
+                previewEl.textContent = baseMsg + skipMsg;
+                downloadBtn.disabled = res.eventCount === 0;
+            } catch (err) {
+                previewEl.textContent = `预览失败：${err.message}`;
+                downloadBtn.disabled = true;
+            }
+        };
+        timetable.querySelector('[data-export-ics]').onclick = () => {
+            dateInput.value = get(FIRST_MONDAY_KEY, '') || getNearestPastMonday();
+            preCheck.checked = false;
+            updateIcsPreview();
+            icsOverlay.hidden = false;
+            dateInput.focus({ preventScroll: true });
+        };
+        dateInput.onchange = () => {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(dateInput.value)) set(FIRST_MONDAY_KEY, dateInput.value);
+            updateIcsPreview();
+        };
+        preCheck.onchange = updateIcsPreview;
+        icsOverlay.querySelector('[data-ics-cancel]').onclick = closeIcsDialog;
+        icsOverlay.onclick = e => { if (e.target === icsOverlay) closeIcsDialog(); };
+        icsOverlay.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                e.stopPropagation();
+                closeIcsDialog();
+            }
+        });
+        downloadBtn.onclick = () => {
+            const icsApi = window.__XK_ICS__;
+            const firstMonday = dateInput.value;
+            if (!icsApi || !/^\d{4}-\d{2}-\d{2}$/.test(firstMonday)) return;
+            set(FIRST_MONDAY_KEY, firstMonday);
+            const includePreselect = !!preCheck.checked;
+            const res = icsApi.buildIcsContent(entries(), { firstMonday, includePreselect, calName: 'NJU 课表' });
+            if (res.eventCount === 0) {
+                previewEl.textContent = '没有可导出的有效课程日程。';
+                return;
+            }
+            icsApi.downloadIcs(res.ics, `NJU_课表_${firstMonday}.ics`);
+            closeIcsDialog();
+        };
         timetable.querySelector('[data-edit]').onclick = e => {
             editing = !editing;
             e.target.textContent = editing ? '完成' : '编辑';

@@ -9,6 +9,8 @@ const DEMO_COURSES = [
 
 const REMOTE_DATA_URL = 'https://raw.githubusercontent.com/Mellow-Winds/NJU-Hub/main/data/merged_ratings.json';
 const CACHE_KEY = 'NJU_DB';
+const AI_CACHE_KEY = 'NJU_AI_CACHE';
+const AI_LAST_FETCH_KEY = 'NJU_AI_LAST_FETCH';
 const LAST_SYNC_KEY = 'NJU_COURSE_RATINGS_LAST_SYNC';
 const INITIALIZED_KEY = 'NJU_DB_INITIALIZED';
 const RESULT_PAGE_SIZE = 90;
@@ -24,6 +26,7 @@ const SEARCH_ALIASES = {
 
 const state = {
   courses: [],
+  aiCache: {},
   results: [],
   renderedCount: 0,
   hasSearched: false,
@@ -50,7 +53,48 @@ async function init() {
   state.courses = addCourseKeys(DEMO_COURSES.map((course) => ({ ...course, reviewYears: course.reviews.map(() => '2025'), source: 'demo' })));
   updateStats();
   renderSearchIdle();
-  await loadInitialData();
+  await Promise.all([loadAICache(), loadInitialData()]);
+  if (state.hasSearched || state.showingAll) paintResults();
+}
+
+async function loadAICache() {
+  const stored = await storageGet([AI_CACHE_KEY, AI_LAST_FETCH_KEY]);
+  const localAi = stored[AI_CACHE_KEY];
+  if (localAi && typeof localAi === 'object' && !Array.isArray(localAi) && Object.keys(localAi).length > 0) {
+    state.aiCache = localAi;
+    return localAi;
+  }
+
+  const aiUrl = (typeof chrome !== 'undefined' && chrome.runtime?.getURL)
+    ? chrome.runtime.getURL('data/ai_cache.json')
+    : '../data/ai_cache.json';
+  try {
+    const response = await fetch(aiUrl, { cache: 'no-cache' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const bundled = await response.json();
+    if (bundled && typeof bundled === 'object' && !Array.isArray(bundled)) {
+      state.aiCache = bundled;
+      return bundled;
+    }
+  } catch (error) {
+    console.warn('[NJU-Hub] 红黑榜 AI 缓存加载失败:', error);
+  }
+  state.aiCache = {};
+  return {};
+}
+
+function getCourseAi(course) {
+  const key = course?.rawKey || course?.key;
+  if (!key || !state.aiCache || typeof state.aiCache !== 'object') return null;
+  return state.aiCache[key] || null;
+}
+
+function parseAiScore(ai) {
+  if (!ai || typeof ai !== 'object') return null;
+  const raw = ai['综合评分'];
+  if (raw === null || raw === undefined || raw === '') return null;
+  const num = Number.parseFloat(String(raw));
+  return Number.isFinite(num) ? num : null;
 }
 
 async function loadInitialData() {
@@ -133,8 +177,9 @@ function parseCourse(key, value, source) {
 
 function collectReviewDetails(value, fieldName = '', inheritedYear = '') {
   const metadataFields = new Set(['teacher', 'teachers', 'courseName', 'name']);
+  if (metadataFields.has(fieldName)) return [];
   const year = getReviewYear(fieldName) || inheritedYear;
-  if (typeof value === 'string') return value.trim() && !metadataFields.has(fieldName) ? [{ text: value.trim(), year }] : [];
+  if (typeof value === 'string') return value.trim() ? [{ text: value.trim(), year }] : [];
   if (Array.isArray(value)) return value.flatMap((item) => collectReviewDetails(item, '', year));
   if (value && typeof value === 'object') {
     return Object.entries(value).flatMap(([key, item]) => collectReviewDetails(item, key, year));
@@ -187,10 +232,18 @@ function runSearch() {
   }
 
   state.hasSearched = true;
-  state.results = state.courses.filter((course) => {
-    return (!query.name || matchesText(course.name, query.name)) &&
-      (!query.teacher || matchesText(course.teacher, query.teacher));
-  }).sort((a, b) => b.score - a.score);
+  state.results = state.courses
+    .map((course) => {
+      const nameTier = query.name ? getMatchTier(course.name, query.name, true) : 0;
+      const teacherTier = query.teacher ? getMatchTier(course.teacher, query.teacher, false) : 0;
+      const matched = (!query.name || nameTier > 0) && (!query.teacher || teacherTier > 0);
+      if (!matched) return null;
+      const tier = query.name ? nameTier : teacherTier;
+      return { course, tier };
+    })
+    .filter(Boolean)
+    .sort((a, b) => (b.tier - a.tier) || (b.course.score - a.course.score) || (b.course.reviews.length - a.course.reviews.length))
+    .map((entry) => entry.course);
   $('#results-title').textContent = '搜索结果';
   paintResults();
 }
@@ -215,9 +268,36 @@ function renderSearchIdle() {
   $('#results-grid').innerHTML = '';
 }
 
-function matchesText(value, query) {
+function getAliasTerms(rawQuery) {
+  const normalized = normalize(rawQuery);
+  if (!normalized) return [];
+  const seen = new Set([normalized]);
+  const terms = [];
+  for (const [alias, expansions] of Object.entries(SEARCH_ALIASES)) {
+    const normAlias = normalize(alias);
+    if (normalized === normAlias || normalized.includes(normAlias)) {
+      for (const exp of expansions) {
+        const normExp = normalize(exp);
+        if (normExp && !seen.has(normExp)) {
+          seen.add(normExp);
+          terms.push(normExp);
+        }
+      }
+    }
+  }
+  return terms;
+}
+
+function getMatchTier(value, rawQuery, isCourseName = false) {
+  if (!rawQuery) return 0;
   const haystack = normalize(value);
-  return expandQuery(query).some((term) => haystack.includes(term) || isOrderedFuzzyMatch(haystack, term));
+  if (!haystack) return 0;
+  if (isCourseName && haystack === rawQuery) return 4;
+  if (haystack.startsWith(rawQuery) || haystack.includes(rawQuery)) return 3;
+  const aliasTerms = getAliasTerms(rawQuery);
+  if (aliasTerms.some((term) => haystack === term || haystack.includes(term))) return 2;
+  if (isOrderedFuzzyMatch(haystack, rawQuery) || aliasTerms.some((term) => isOrderedFuzzyMatch(haystack, term))) return 1;
+  return 0;
 }
 
 function isOrderedFuzzyMatch(value, query) {
@@ -229,12 +309,6 @@ function isOrderedFuzzyMatch(value, query) {
     cursor = matchIndex + character.length;
   }
   return true;
-}
-
-function expandQuery(query) {
-  const normalized = normalize(query);
-  const aliases = Object.entries(SEARCH_ALIASES).find(([alias]) => normalized === alias || normalized.includes(alias));
-  return [normalized, ...(aliases ? aliases[1] : [])].filter(Boolean).map(normalize);
 }
 
 function paintResults() {
@@ -271,24 +345,98 @@ function maybeLoadMoreResults() {
 }
 
 function createCourseCard(course, index) {
+  const ai = getCourseAi(course);
+  const aiScore = parseAiScore(ai);
+  const aiBadge = aiScore !== null
+    ? `<span class="ai-score-badge" title="AI 跨年评价汇总评分">AI ${escapeHtml(aiScore.toFixed(1))}/10</span>`
+    : '';
   const card = document.createElement('article');
   card.className = 'course-card ripple-container';
   card.style.animationDelay = `${Math.min(index, 12) * 28}ms`;
-  card.innerHTML = `<div class="card-top"><span class="course-type">课程</span></div><h3 title="${escapeHtml(course.name)}">${escapeHtml(course.name)}</h3><p class="teacher">${escapeHtml(course.teacher)}</p><div class="card-spacer"></div><div class="score-row"><strong class="score-number">${course.score}<small>/100</small></strong><span class="review-count">${course.reviews.length} 条评价</span></div><p class="course-summary">点击查看全部评价</p>`;
+  card.innerHTML = `<div class="card-top"><span class="course-type">课程</span>${aiBadge}</div><h3 title="${escapeHtml(course.name)}">${escapeHtml(course.name)}</h3><p class="teacher">${escapeHtml(course.teacher)}</p><div class="card-spacer"></div><div class="score-row"><strong class="score-number">${course.score}<small>/100</small></strong><span class="review-count">${course.reviews.length} 条评价</span></div><p class="course-summary">点击查看全部评价</p>`;
   card.addEventListener('click', () => openCourseDialog(course, card));
   attachRipple(card);
   return card;
 }
 
+function buildAiSummaryHtml(ai) {
+  if (!ai || typeof ai !== 'object') return '';
+  const rows = [];
+  const pushField = (label, value) => {
+    const text = typeof value === 'string' ? value.trim() : '';
+    if (text) rows.push(`<div class="ai-summary-item"><span class="ai-summary-label">${escapeHtml(label)}</span><span class="ai-summary-text">${escapeHtml(text)}</span></div>`);
+  };
+  pushField('给分', ai['给分']);
+  const workload = typeof ai['任务量'] === 'string' ? ai['任务量'].trim() : '';
+  const lightLoad = typeof ai['事少'] === 'string' ? ai['事少'].trim() : '';
+  if (workload) pushField('任务量', workload);
+  if (lightLoad && lightLoad !== workload) pushField('事少', lightLoad);
+  pushField('签到', ai['签到']);
+  pushField('考核方式', ai['考核方式']);
+  pushField('难度', ai['难度']);
+  pushField('总结', ai['总结']);
+  if (!rows.length) return '';
+  const aiScore = parseAiScore(ai);
+  const scoreChip = aiScore !== null ? `<span class="ai-score-badge">AI ${escapeHtml(aiScore.toFixed(1))}/10</span>` : '';
+  return `<section class="ai-summary-card" aria-label="AI 评价汇总"><div class="ai-summary-head"><strong>AI 评价汇总</strong>${scoreChip}</div><div class="ai-summary-grid">${rows.join('')}</div><p class="ai-summary-note">AI 汇总基于跨年评价生成，仅供参考</p></section>`;
+}
+
+function renderDialogReviews(reviewItems, selectedYear) {
+  const filtered = selectedYear === 'all'
+    ? reviewItems
+    : selectedYear === 'unlabeled'
+      ? reviewItems.filter((item) => !item.year)
+      : reviewItems.filter((item) => item.year === selectedYear);
+  if (!filtered.length) {
+    return '<li class="dialog-empty-review">该年份下暂无评价原文。</li>';
+  }
+  return filtered.map((item) => `<li><div class="dialog-review-head"><span class="review-year">${escapeHtml(formatReviewYear(item.year))}</span></div><span>${escapeHtml(item.text)}</span></li>`).join('');
+}
+
 function openCourseDialog(course, trigger = null) {
+  const ai = getCourseAi(course);
+  const aiScore = parseAiScore(ai);
   const reviewItems = course.reviews.map((text, index) => ({
     text,
     year: course.reviewYears?.[index] || ''
   }));
+  const yearCounts = new Map();
+  let unlabeledCount = 0;
+  for (const item of reviewItems) {
+    if (item.year) yearCounts.set(item.year, (yearCounts.get(item.year) || 0) + 1);
+    else unlabeledCount++;
+  }
+  const sortedYears = [...yearCounts.keys()].sort((a, b) => b.localeCompare(a));
+  const filterButtons = [
+    `<button type="button" class="year-filter-btn active" data-year-filter="all" aria-pressed="true">全部年份 <span>${reviewItems.length}</span></button>`,
+    ...sortedYears.map((yr) => `<button type="button" class="year-filter-btn" data-year-filter="${escapeHtml(yr)}" aria-pressed="false">${escapeHtml(yr)} <span>${yearCounts.get(yr)}</span></button>`),
+    ...(unlabeledCount > 0 ? [`<button type="button" class="year-filter-btn" data-year-filter="unlabeled" aria-pressed="false">未标注 <span>${unlabeledCount}</span></button>`] : [])
+  ];
+  const aiHeaderChip = aiScore !== null ? `<span class="ai-score-badge">AI ${escapeHtml(aiScore.toFixed(1))}/10</span>` : '';
+  const aiCardHtml = buildAiSummaryHtml(ai);
+  const reviewFilterHtml = reviewItems.length && (sortedYears.length > 0 || unlabeledCount > 0)
+    ? `<div class="year-filter-bar" role="group" aria-label="按年份筛选评价">${filterButtons.join('')}</div>`
+    : '';
   const reviewMarkup = reviewItems.length
-    ? reviewItems.map((item) => `<li><div class="dialog-review-head"><span class="review-year">${escapeHtml(formatReviewYear(item.year))}</span></div><span>${escapeHtml(item.text)}</span></li>`).join('')
+    ? renderDialogReviews(reviewItems, 'all')
     : '<li class="dialog-empty-review">暂时没有评价原文。</li>';
-  $('#dialog-content').innerHTML = `<div class="dialog-title-row"><div><h2 id="dialog-course-title">${escapeHtml(course.name)}</h2><p class="dialog-meta">${escapeHtml(course.teacher)}</p></div></div><div class="dialog-score-row"><strong class="dialog-score">${course.score}<small>/100</small></strong><span>${formatNumber(course.reviews.length)} 条评价</span></div><div class="dialog-reviews-heading">全部评价</div><ul class="dialog-reviews">${reviewMarkup}</ul>`;
+
+  const content = $('#dialog-content');
+  content.innerHTML = `<div class="dialog-title-row"><div><h2 id="dialog-course-title">${escapeHtml(course.name)}</h2><p class="dialog-meta">${escapeHtml(course.teacher)}</p></div></div><div class="dialog-score-row"><div class="dialog-scores-group"><strong class="dialog-score">${course.score}<small>/100</small></strong>${aiHeaderChip}</div><span>${formatNumber(course.reviews.length)} 条评价</span></div>${aiCardHtml}<div class="dialog-reviews-heading">全部评价</div>${reviewFilterHtml}<ul class="dialog-reviews" id="dialog-reviews-list">${reviewMarkup}</ul>`;
+
+  const listEl = content.querySelector('#dialog-reviews-list');
+  content.querySelectorAll('[data-year-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const selected = btn.dataset.yearFilter;
+      content.querySelectorAll('[data-year-filter]').forEach((other) => {
+        const active = other === btn;
+        other.classList.toggle('active', active);
+        other.setAttribute('aria-pressed', String(active));
+      });
+      if (listEl) listEl.innerHTML = renderDialogReviews(reviewItems, selected);
+    });
+  });
+
   state.lastDialogTrigger = trigger;
   $('#course-dialog').classList.add('open');
   $('#course-dialog').setAttribute('aria-hidden', 'false');

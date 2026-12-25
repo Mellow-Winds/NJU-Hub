@@ -29,9 +29,59 @@
     'use strict';
 
     const NJU_PURPLE = '#660874';
+    const TOGGLE_KEY = 'toggle-gpa';
+
+    const state = {
+        enabled: false,
+        stylesInjected: false,
+        initialized: false,
+        loading: false,
+        data: null
+    };
+
+    const escapeHtml = (value) => String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const isExchangeHomepage = () => {
+        const normalizedPath = (location.pathname || '/').replace(/\/+$/, '') || '/';
+        return (
+            normalizedPath === '/exchangesystem' ||
+            normalizedPath === '/exchangesystem/index' ||
+            normalizedPath === '/exchangesystem/index.php'
+        );
+    };
+
+    const copyTextWithFallback = async (text, buttonEl, onFallback) => {
+        const originalText = buttonEl ? buttonEl.textContent : '';
+        if (window.isSecureContext && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            try {
+                await navigator.clipboard.writeText(text);
+                if (buttonEl) {
+                    buttonEl.textContent = '已复制 ✓';
+                    buttonEl.disabled = true;
+                    setTimeout(() => {
+                        buttonEl.textContent = originalText;
+                        buttonEl.disabled = false;
+                    }, 1800);
+                }
+                return true;
+            } catch (_) {
+                // Fall back to manual textarea overlay below.
+            }
+        }
+        onFallback(text);
+        return false;
+    };
 
     const injectStyles = () => {
+        if (state.stylesInjected || document.getElementById('gpa-viewer-styles')) return;
+        state.stylesInjected = true;
         const style = document.createElement('style');
+        style.id = 'gpa-viewer-styles';
         style.innerHTML = `
             /* 右侧常驻小窗样式 */
             #gpa-mini-card {
@@ -277,28 +327,28 @@
         overlay.innerHTML = `
             <div id="gpa-maxi-card">
                 <div class="modal-close" id="close-gpa-modal">✕</div>
-                <div class="time-stamp">截至 ${currentTimeString}</div>
+                <div class="time-stamp">截至 ${escapeHtml(currentTimeString)}</div>
 
                 <div class="user-profile-box">
-                    <div>姓名：<span>${profile.name}</span></div>
-                    <div>学号：<span>${profile.uid}</span></div>
+                    <div>姓名：<span>${escapeHtml(profile.name)}</span></div>
+                    <div>学号：<span>${escapeHtml(profile.uid)}</span></div>
                 </div>
 
                 <div class="main-gpa-box">
                     <div class="gpa-label">您的 GPA 是</div>
-                    <div class="gpa-value">${data.gpa.toFixed(2)}</div>
+                    <div class="gpa-value">${escapeHtml(data.gpa.toFixed(2))}</div>
                 </div>
 
                 <div class="info-grid-vertical">
                     <div class="info-item-single">
                         <div class="item-label">当前总排名情况</div>
-                        <div class="item-val purple">${data.rank} / ${data.total}</div>
-                        <div class="item-sub-desc">本专业 ${data.total} 人</div>
+                        <div class="item-val purple">${escapeHtml(data.rank)} / ${escapeHtml(data.total)}</div>
+                        <div class="item-sub-desc">本专业 ${escapeHtml(data.total)} 人</div>
                     </div>
 
                     <div class="info-item-single">
                         <div class="item-label">排名百分比</div>
-                        <div class="item-val">${data.rankPercentStr}</div>
+                        <div class="item-val">${escapeHtml(data.rankPercentStr)}</div>
                         <div class="item-explain-custom">
                             获取自系统的原始数据，代表排在你前面的人占总人数的比例，<strong>数字越小越厉害！</strong>
                         </div>
@@ -306,7 +356,7 @@
 
                     <div class="info-item-single">
                         <div class="item-label">百分比排名</div>
-                        <div class="item-val purple">${regularPercent}%</div>
+                        <div class="item-val purple">${escapeHtml(regularPercent)}%</div>
                         <div class="item-explain-custom">
                             代表分数低于你的人占总人数的比例。<strong>数字越大越优秀！</strong>
                         </div>
@@ -314,15 +364,15 @@
 
                     <div class="info-item-single">
                         <div class="item-label">英语四级成绩</div>
-                        <div class="item-val">${data.cet4 || 'null'}</div>
+                        <div class="item-val">${escapeHtml(data.cet4 || 'null')}</div>
                     </div>
 
                     <div class="info-item-single">
                         <div class="item-label">英语六级成绩</div>
-                        <div class="item-val">${data.cet6 || 'null'}</div>
+                        <div class="item-val">${escapeHtml(data.cet6 || 'null')}</div>
                     </div>
                 </div>
-                <button class="copy-btn" id="copy-gpa-brief">获取纯文本并手动复制</button>
+                <button class="copy-btn" id="copy-gpa-brief">复制 GPA 摘要</button>
             </div>
         `;
 
@@ -330,22 +380,21 @@
 
         const closeModal = () => {
             overlay.remove();
-            document.getElementById('gpa-mini-card').style.display = 'flex';
+            const mini = document.getElementById('gpa-mini-card');
+            if (mini && state.enabled) mini.style.display = 'flex';
         };
         document.getElementById('close-gpa-modal').addEventListener('click', closeModal);
         overlay.addEventListener('click', (e) => { if(e.target === overlay) closeModal(); });
 
-        document.getElementById('copy-gpa-brief').addEventListener('click', () => {
-            // 文本输出模板（前两行补充空格调整冒号对齐）
-            const briefText = `截至${currentTimeString}\n姓名：${profile.name}\n学号：${profile.uid}\n1. 平均学分绩（GPA）：${data.gpa.toFixed(2)}\n2. 排名/专业人数：${data.rank}/${data.total}\n3. 排名百分比：${data.rankPercentStr}\n4. 百分比排名：${regularPercent}%\n5. 英语四级分数：${data.cet4 || 'null'}\n6. 英语六级分数：${data.cet6 || 'null'}`;
-
+        const openCopyFallback = (briefText) => {
+            if (document.getElementById('gpa-copy-overlay')) return;
             const copyOverlay = document.createElement('div');
             copyOverlay.id = 'gpa-copy-overlay';
             copyOverlay.innerHTML = `
                 <div id="gpa-copy-card">
                     <div class="text-box-title">请选择并复制下方文本</div>
                     <div class="text-box-tips">已为您自动选定全文。请直接使用快捷键 [Ctrl + C] 或 [Cmd + C] 完成复制。</div>
-                    <textarea class="copy-textarea" id="gpa-textarea-target" readonly>${briefText}</textarea>
+                    <textarea class="copy-textarea" id="gpa-textarea-target" readonly>${escapeHtml(briefText)}</textarea>
                     <button class="text-box-close" id="close-gpa-textarea">返回详情界面</button>
                 </div>
             `;
@@ -353,16 +402,37 @@
             document.body.appendChild(copyOverlay);
 
             const textarea = document.getElementById('gpa-textarea-target');
+            textarea.value = briefText;
             textarea.focus();
             textarea.select();
 
             const closeCopyOverlay = () => { copyOverlay.remove(); };
             document.getElementById('close-gpa-textarea').addEventListener('click', closeCopyOverlay);
             copyOverlay.addEventListener('click', (e) => { if(e.target === copyOverlay) closeCopyOverlay(); });
+        };
+
+        const copyBtn = document.getElementById('copy-gpa-brief');
+        copyBtn.addEventListener('click', () => {
+            const briefText = `截至${currentTimeString}\n姓名：${profile.name}\n学号：${profile.uid}\n1. 平均学分绩（GPA）：${data.gpa.toFixed(2)}\n2. 排名/专业人数：${data.rank}/${data.total}\n3. 排名百分比：${data.rankPercentStr}\n4. 百分比排名：${regularPercent}%\n5. 英语四级分数：${data.cet4 || 'null'}\n6. 英语六级分数：${data.cet6 || 'null'}`;
+            copyTextWithFallback(briefText, copyBtn, openCopyFallback);
         });
     };
 
+    const hideAll = () => {
+        const mini = document.getElementById('gpa-mini-card');
+        if (mini) mini.style.display = 'none';
+        document.getElementById('gpa-modal-overlay')?.remove();
+        document.getElementById('gpa-copy-overlay')?.remove();
+    };
+
     const init = () => {
+        if (!state.enabled) return;
+        if (state.initialized) {
+            const mini = document.getElementById('gpa-mini-card');
+            if (mini && !document.getElementById('gpa-modal-overlay')) mini.style.display = 'flex';
+            return;
+        }
+        state.initialized = true;
         injectStyles();
 
         const miniCard = document.createElement('div');
@@ -385,24 +455,38 @@
             <div style="font-size: 15px; font-weight: 600; color: ${NJU_PURPLE};">正在获取数据</div>
         `;
         miniCard.style.display = 'flex';
+        state.loading = true;
 
         calcRank().then(data => {
+            state.loading = false;
+            if (!state.enabled) {
+                hideAll();
+                if (data) state.data = data;
+                return;
+            }
             if (data) {
+                state.data = data;
                 miniCard.innerHTML = `
                     <div class="mini-title">平均绩点 (GPA)</div>
-                    <div class="mini-gpa">${data.gpa.toFixed(2)}</div>
+                    <div class="mini-gpa">${escapeHtml(data.gpa.toFixed(2))}</div>
                     <button class="mini-btn" id="open-gpa-detail">点击查看详情</button>
                 `;
 
                 document.getElementById('open-gpa-detail').addEventListener('click', () => {
+                    if (!state.enabled) return;
                     showModal(data);
                     miniCard.style.display = 'none';
                 });
 
-                showModal(data);
-                miniCard.style.display = 'none';
+                if (isExchangeHomepage()) {
+                    showModal(data);
+                    miniCard.style.display = 'none';
+                } else {
+                    miniCard.style.display = 'flex';
+                }
             } else {
                 miniCard.innerHTML = `<div style="font-size:13px; color:${NJU_PURPLE}; font-weight:600;">获取失败<br><small style="font-weight:400;opacity:0.6;">接口抓取异常</small></div>`;
+                miniCard.style.display = 'flex';
             }
         });
     };
@@ -435,5 +519,22 @@
         }
     }
 
-    init();
+    const applyEnabledState = (enabled) => {
+        state.enabled = enabled;
+        if (enabled) {
+            init();
+        } else {
+            hideAll();
+        }
+    };
+
+    chrome.storage.local.get([TOGGLE_KEY], (result) => {
+        applyEnabledState(result?.[TOGGLE_KEY] !== false);
+    });
+
+    chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local' && Object.prototype.hasOwnProperty.call(changes, TOGGLE_KEY)) {
+            applyEnabledState(changes[TOGGLE_KEY].newValue !== false);
+        }
+    });
 })();

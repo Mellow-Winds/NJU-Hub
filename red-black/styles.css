@@ -369,3 +369,103 @@ button { cursor: pointer; }
     .content { padding-inline: 14px; }
     .search-status { align-items: flex-start; flex-direction: column; gap: 5px; }
 }
+
+/* AI score badge, structured AI summary card, and detail modal year filter */
+.ai-score-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    color: var(--md-sys-color-on-primary-container);
+    background: var(--md-sys-color-primary-container);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+.dialog-scores-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+.ai-summary-card {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 12px;
+    background: var(--md-sys-color-surface-container-low);
+}
+.ai-summary-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: var(--md-sys-color-on-surface);
+}
+.ai-summary-grid {
+    display: grid;
+    gap: 7px;
+}
+.ai-summary-item {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.6;
+}
+.ai-summary-label {
+    color: var(--md-sys-color-on-surface);
+    font-weight: 700;
+}
+.ai-summary-text {
+    color: var(--md-sys-color-on-surface-variant);
+}
+.ai-summary-note {
+    margin: 10px 0 0;
+    padding-top: 8px;
+    border-top: 1px dashed var(--md-sys-color-outline-variant);
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: 11px;
+}
+.year-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+.year-filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 11px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 999px;
+    color: var(--md-sys-color-on-surface-variant);
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+    transition: background-color var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard),
+        color var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard),
+        border-color var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard);
+}
+.year-filter-btn span {
+    font-size: 11px;
+    opacity: .78;
+}
+.year-filter-btn:hover {
+    border-color: var(--md-sys-color-primary);
+    color: var(--md-sys-color-primary);
+}
+.year-filter-btn.active {
+    border-color: transparent;
+    color: var(--md-sys-color-on-primary-container);
+    background: var(--md-sys-color-primary-container);
+}
+@media (max-width: 620px) {
+    .ai-summary-item {
+        grid-template-columns: 1fr;
+        gap: 2px;
+    }
+}

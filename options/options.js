@@ -72,14 +72,39 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
+    const LIVE_LOCAL_TOGGLE_KEYS = [
+        'toggle-spoc-redirect',
+        'toggle-eval',
+        'toggle-lms',
+        'toggle-seec-workpanel',
+        'toggle-selearning',
+        'toggle-ehall',
+        'toggle-gpa',
+        'toggle-pe-score'
+    ];
+
     chrome.storage.onChanged.addListener((changes, area) => {
-        if (area !== 'sync') return;
-        if (changes.ui_theme_color) {
-            refreshTheme();
+        if (area === 'sync') {
+            if (changes.ui_theme_color) {
+                refreshTheme();
+            }
+            if (changes[SEASONAL_COLOR_KEY]) {
+                const seasonalToggle = document.getElementById('ui-seasonal-color');
+                if (seasonalToggle) seasonalToggle.checked = changes[SEASONAL_COLOR_KEY].newValue === true;
+            }
+            return;
         }
-        if (changes[SEASONAL_COLOR_KEY]) {
-            const seasonalToggle = document.getElementById('ui-seasonal-color');
-            if (seasonalToggle) seasonalToggle.checked = changes[SEASONAL_COLOR_KEY].newValue === true;
+        if (area === 'local') {
+            LIVE_LOCAL_TOGGLE_KEYS.forEach((id) => {
+                if (!Object.prototype.hasOwnProperty.call(changes, id)) return;
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.checked = changes[id].newValue !== false;
+                if (id === 'toggle-lms') {
+                    const lmsSubConfig = document.getElementById('lms-sub-config');
+                    if (lmsSubConfig) lmsSubConfig.style.display = el.checked ? '' : 'none';
+                }
+            });
         }
     });
 
@@ -372,7 +397,8 @@ document.addEventListener('DOMContentLoaded', () => {
         'toggle-lms',
         'lms_video_remove_restrict', 'lms_video_autojump',
         'lms_dl_default_all', 'lms_dl_show_checkbox', 'lms_dl_concurrency',
-        'toggle-seec-workpanel', 'toggle-selearning', 'toggle-ehall'
+        'toggle-seec-workpanel', 'toggle-selearning', 'toggle-ehall',
+        'toggle-gpa', 'toggle-pe-score'
     ];
 
     Promise.all([
@@ -475,6 +501,8 @@ document.addEventListener('DOMContentLoaded', () => {
         setCheckDefaultOn('toggle-seec-workpanel', data['toggle-seec-workpanel']);
         setCheckDefaultOn('toggle-selearning', data['toggle-selearning']);
         setCheckDefaultOn('toggle-ehall', data['toggle-ehall']);
+        setCheckDefaultOn('toggle-gpa', data['toggle-gpa']);
+        setCheckDefaultOn('toggle-pe-score', data['toggle-pe-score']);
 
     });
 
@@ -529,7 +557,9 @@ document.addEventListener('DOMContentLoaded', () => {
             'lms_dl_show_checkbox': checkedOf('lms-dl-show-checkbox'),
             'toggle-seec-workpanel': checkedOf('toggle-seec-workpanel'),
             'toggle-selearning': checkedOf('toggle-selearning'),
-            'toggle-ehall': checkedOf('toggle-ehall')
+            'toggle-ehall': checkedOf('toggle-ehall'),
+            'toggle-gpa': checkedOf('toggle-gpa'),
+            'toggle-pe-score': checkedOf('toggle-pe-score')
         };
 
         config.login_user = config.student_id;
