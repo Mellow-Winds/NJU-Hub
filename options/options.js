@@ -14,68 +14,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     // ============================================================
-    // 1. MD3 Ripple Effect
-    // ============================================================
-
-    /**
-     * Attach Material Design 3 ripple effect to an element.
-     * @param {Element} el — target element
-     * @param {string} [animClass='animate'] — CSS animation class ('animate' or 'animate-nav')
-     */
-    function attachRipple(el, animClass = 'animate') {
-        if (el.dataset.ripple) return;
-        el.dataset.ripple = '1';
-        el.style.position = el.style.position || 'relative';
-        el.style.overflow = 'hidden';
-
-        const getPointerPos = (e) => {
-            const rect = el.getBoundingClientRect();
-            const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
-            const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
-            return { x, y };
-        };
-
-        const spawn = (e) => {
-            const { x, y } = getPointerPos(e);
-            const size = Math.max(el.clientWidth, el.clientHeight) * 2;
-            const ripple = document.createElement('span');
-            ripple.className = 'ripple';
-            ripple.style.width = ripple.style.height = size + 'px';
-            ripple.style.left = (x - size / 2) + 'px';
-            ripple.style.top = (y - size / 2) + 'px';
-            el.appendChild(ripple);
-
-            // Force reflow then animate
-            ripple.offsetHeight;
-            ripple.classList.add(animClass);
-
-            ripple.addEventListener('animationend', () => ripple.remove());
-        };
-
-        el.addEventListener('pointerdown', spawn);
-    }
-
-    /** Auto-attach ripple to all interactive elements */
-    function initRipples() {
-        // Nav items get the contained nav ripple
-        document.querySelectorAll('.nav-item').forEach(el => attachRipple(el, 'animate-nav'));
-
-        // Other interactive elements get the default expansive ripple
-        const otherSelectors = [
-            '.btn-save',
-            '.btn-small',
-            '.color-chip',
-            '.nju-modal-close',
-            '#btn-view-schedule',
-            '#btn-clear-schedule',
-            '#schedule-open-ehall',
-        ];
-        otherSelectors.forEach(sel => {
-            document.querySelectorAll(sel).forEach(el => attachRipple(el, 'animate'));
-        });
-    }
-
-    // ============================================================
     // 2. Material Color Utilities — Theme Management
     // ============================================================
 
@@ -538,8 +476,6 @@ document.addEventListener('DOMContentLoaded', () => {
         setCheckDefaultOn('toggle-selearning', data['toggle-selearning']);
         setCheckDefaultOn('toggle-ehall', data['toggle-ehall']);
 
-        // Initialize ripples after DOM is fully rendered
-        initRipples();
     });
 
     // ============================================================

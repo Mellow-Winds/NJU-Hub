@@ -11,6 +11,11 @@ on:
         description: '发布说明（可选，正式版留空自动生成）'
         required: false
         type: string
+      publish_cws_only:
+        description: '仅构建并上传当前版本到 Chrome Web Store（跳过 GitHub Release）'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -119,7 +124,7 @@ jobs:
 
   build:
     needs: check
-    if: needs.check.outputs.should_release == 'true'
+    if: needs.check.outputs.should_release == 'true' || (github.event_name == 'workflow_dispatch' && inputs.publish_cws_only)
     runs-on: ubuntu-latest
     outputs:
       chrome_edge_zip: ${{ steps.pack.outputs.chrome_edge_zip }}
@@ -162,7 +167,7 @@ jobs:
 
   release:
     needs: [check, build]
-    if: needs.check.outputs.should_release == 'true'
+    if: needs.check.outputs.should_release == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.publish_cws_only)
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -246,3 +251,87 @@ jobs:
           replacesArtifacts: true
           tag: prerelease
           token: ${{ github.token }}
+
+  publish_cws:
+    needs: [check, build, release]
+    if: always() && needs.build.result == 'success' && ((needs.check.outputs.should_release == 'true' && needs.check.outputs.release_type == 'release' && needs.release.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.publish_cws_only))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Chrome Web Store secrets
+        id: cws_check
+        env:
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+        run: |
+          missing=()
+          for var in CWS_EXTENSION_ID CWS_PUBLISHER_ID CWS_CLIENT_ID CWS_CLIENT_SECRET CWS_REFRESH_TOKEN; do
+            if [[ -z "${!var}" ]]; then missing+=("$var"); fi
+          done
+          if (( ${#missing[@]} > 0 )); then
+            echo "::notice::Skipping Chrome Web Store publish (missing secrets: ${missing[*]})."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download Chrome/Edge zip
+        if: steps.cws_check.outputs.ready == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: chrome-edge-package
+          path: cws-artifact
+
+      - name: Upload and publish to Chrome Web Store (API v2)
+        if: steps.cws_check.outputs.ready == 'true'
+        env:
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          ZIP_NAME: ${{ needs.build.outputs.chrome_edge_zip }}
+        run: |
+          set -euo pipefail
+          ZIP_PATH="cws-artifact/${ZIP_NAME}"
+          if [[ ! -f "$ZIP_PATH" ]]; then
+            echo "::error::Chrome/Edge zip not found at $ZIP_PATH"
+            exit 1
+          fi
+
+          ACCESS_TOKEN="$(curl -sfS -X POST "https://oauth2.googleapis.com/token" \
+            -d "client_id=${CWS_CLIENT_ID}" \
+            -d "client_secret=${CWS_CLIENT_SECRET}" \
+            -d "refresh_token=${CWS_REFRESH_TOKEN}" \
+            -d "grant_type=refresh_token" | jq -er '.access_token')"
+
+          BASE_URL="https://chromewebstore.googleapis.com/v2/publishers/${CWS_PUBLISHER_ID}/items/${CWS_EXTENSION_ID}"
+          UPLOAD_URL="https://chromewebstore.googleapis.com/upload/v2/publishers/${CWS_PUBLISHER_ID}/items/${CWS_EXTENSION_ID}:upload"
+
+          UPLOAD_RESP="$(curl -sfS -H "Authorization: Bearer ${ACCESS_TOKEN}" -X POST -T "$ZIP_PATH" "$UPLOAD_URL")"
+          UPLOAD_STATE="$(echo "$UPLOAD_RESP" | jq -r '.uploadState // empty')"
+          echo "CWS uploadState: ${UPLOAD_STATE:-unknown}"
+
+          if [[ "$UPLOAD_STATE" == "IN_PROGRESS" ]]; then
+            for i in $(seq 1 12); do
+              sleep 5
+              STATUS_RESP="$(curl -sfS -H "Authorization: Bearer ${ACCESS_TOKEN}" "${BASE_URL}:fetchStatus")"
+              UPLOAD_STATE="$(echo "$STATUS_RESP" | jq -r '.lastAsyncUploadState // .uploadState // empty')"
+              echo "Poll $i uploadState: ${UPLOAD_STATE:-unknown}"
+              if [[ "$UPLOAD_STATE" == "SUCCEEDED" ]]; then break; fi
+              if [[ "$UPLOAD_STATE" == "FAILED" || "$UPLOAD_STATE" == "NOT_FOUND" ]]; then
+                echo "::error::CWS async upload failed: $STATUS_RESP"
+                exit 1
+              fi
+            done
+          fi
+
+          if [[ "$UPLOAD_STATE" != "SUCCEEDED" && "$UPLOAD_STATE" != "SUCCESS" ]]; then
+            echo "::error::CWS upload did not succeed: $UPLOAD_RESP"
+            exit 1
+          fi
+
+          PUBLISH_RESP="$(curl -sfS -H "Authorization: Bearer ${ACCESS_TOKEN}" -H "Content-Length: 0" -X POST "${BASE_URL}:publish")"
+          echo "CWS publish response: $PUBLISH_RESP"

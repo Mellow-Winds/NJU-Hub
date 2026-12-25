@@ -150,11 +150,10 @@ function renderFirstLevel() {
 
     portalData.forEach(item => {
         const li = document.createElement('li');
-        li.className = 'nav-item ripple-container';
+        li.className = 'nav-item';
         li.dataset.id = item.id;
         li.textContent = item.name;
         li.addEventListener('click', () => switchFirstLevel(item.id));
-        li.addEventListener('pointerdown', (e) => navRipple(e, li));
         navUL.appendChild(li);
     });
 }
@@ -253,7 +252,6 @@ function renderSecondLevelTabs(subs) {
             updateNavIndicator(btn, false);
             renderCards();
         });
-        btn.addEventListener('pointerdown', (e) => centerRipple(e, btn));
         track.appendChild(btn);
     });
 
@@ -330,38 +328,8 @@ function extractHost(url) {
     }
 }
 
-// ===== 7. Ripple Effects =====
-function initRipples() {
-    // Nav items already have individual listeners via renderFirstLevel
-    // Tab items already have individual listeners via renderSecondLevelTabs
-    // Cards already have individual listeners via renderCards
-}
-
-// Nav pill ripple — contained diffusion
-function navRipple(e, el) {
-    const rect = el.getBoundingClientRect();
-    const size = Math.max(rect.width, rect.height);
-    const x = e.clientX - rect.left - size / 2;
-    const y = e.clientY - rect.top - size / 2;
-
-    const ripple = createRipple(size, x, y);
-    ripple.classList.add('animate-nav');
-    el.appendChild(ripple);
-    ripple.addEventListener('animationend', () => ripple.remove());
-}
-
-// Center ripple — for tabs
-function centerRipple(e, el) {
-    const rect = el.getBoundingClientRect();
-    const size = Math.max(rect.width, rect.height) * 1.5;
-    const x = rect.width / 2 - size / 2;
-    const y = rect.height / 2 - size / 2;
-
-    const ripple = createRipple(size, x, y);
-    ripple.classList.add('animate-nav');
-    el.appendChild(ripple);
-    ripple.addEventListener('animationend', () => ripple.remove());
-}
+// ===== 7. Ripple Effects (cards only) =====
+function initRipples() {}
 
 // Card ripple — expands far out
 function cardRipple(e, el) {
