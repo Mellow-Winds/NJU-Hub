@@ -324,18 +324,31 @@
 
         document.getElementById('fav-import').onclick = () => document.getElementById('fav-imp-file').click();
         document.getElementById('fav-imp-file').onchange = (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
             const r = new FileReader();
             r.onload = (ev) => {
                 try {
                     const imported = JSON.parse(ev.target.result);
-                    Object.assign(GM_getValue(STORAGE.FAVORITES, {}), imported);
-                    GM_setValue(STORAGE.FAVORITES, GM_getValue(STORAGE.FAVORITES));
-                    location.reload();
+                    if (!imported || typeof imported !== 'object' || Array.isArray(imported)) {
+                        alert('文件格式错误，请检查。');
+                        return;
+                    }
+                    const existing = GM_getValue(STORAGE.FAVORITES, {}) || {};
+                    const merged = { ...existing, ...imported };
+                    GM_setValue(STORAGE.FAVORITES, merged);
+                    chrome.storage.local.set({ [STORAGE.FAVORITES]: merged }, () => {
+                        if (chrome.runtime?.lastError) {
+                            alert('保存失败，请重试。');
+                            return;
+                        }
+                        location.reload();
+                    });
                 } catch (err) {
                     alert('文件格式错误，请检查。');
                 }
             };
-            r.readAsText(e.target.files[0]);
+            r.readAsText(file);
         };
 
     };
@@ -444,11 +457,16 @@
 
         // ===== 保存按钮 =====
         document.getElementById('btn-save').onclick = () => {
-            GM_setValue(STORAGE.CAMPUS, tempConfig.myCampus);
-            GM_setValue(STORAGE.CONFLICT, tempConfig.conflictCheck);
-            GM_setValue(STORAGE.PIN_FAV, tempConfig.pinFav);
-            GM_setValue(STORAGE.AUTO, tempConfig.autoConfirm);
-            location.reload();
+            const payload = {
+                [STORAGE.CAMPUS]: tempConfig.myCampus,
+                [STORAGE.CONFLICT]: tempConfig.conflictCheck,
+                [STORAGE.PIN_FAV]: tempConfig.pinFav,
+                [STORAGE.AUTO]: tempConfig.autoConfirm
+            };
+            Object.entries(payload).forEach(([k, v]) => GM_setValue(k, v));
+            chrome.storage.local.set(payload, () => {
+                location.reload();
+            });
         };
 
         // ===== 收藏夹按钮 =====

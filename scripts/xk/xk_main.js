@@ -43,13 +43,17 @@
      * 自动确认 MutationObserver：监听弹窗中的确认按钮
      */
     const startAutoConfirm = () => {
-        const autoConfirm = GM_getValue(STORAGE.AUTO, false);
+        const queuedButtons = new WeakSet();
         const obs = new MutationObserver(() => {
-            if (autoConfirm) {
-                const btn = document.querySelector('.cv-sure, .cvBtnFlag[data-type="sure"]');
-                if (btn && btn.offsetParent) {
-                    setTimeout(() => btn.click(), 50);
-                }
+            if (!GM_getValue(STORAGE.AUTO, false)) return;
+            const btn = document.querySelector('.cv-sure, .cvBtnFlag[data-type="sure"]');
+            if (btn && btn.offsetParent && !queuedButtons.has(btn)) {
+                queuedButtons.add(btn);
+                setTimeout(() => {
+                    if (GM_getValue(STORAGE.AUTO, false) && btn.isConnected && btn.offsetParent) {
+                        btn.click();
+                    }
+                }, 50);
             }
         });
         obs.observe(document.body, { childList: true, subtree: true });
@@ -78,12 +82,20 @@
     startAutoConfirm();
     startNotify();
 
-    // 预加载 AI 缓存和评价库（三层策略），两者都就绪后再启动轮询注入
+    // 立即启动轮询注入，不阻塞在远端 GitHub 刷新上
+    startPolling();
+
+    // 异步刷新 AI 缓存和评价库（就绪后触发一次重标注）
     const { loadAICache, loadDB } = window.__XK__;
     Promise.all([loadAICache(), loadDB()]).then(([cache, db]) => {
         console.log('[NJU-Hub] AI 缓存就绪: ' + Object.keys(cache).length + '条');
         console.log('[NJU-Hub] 评价库就绪: ' + Object.keys(db).length + '门课程');
-        startPolling();
+        document.querySelectorAll('tr.course-tr').forEach(row => {
+            delete row.dataset.checkedHub;
+        });
+        injectBadges();
+        applyFilter();
+        applyRowOrder();
     });
 
     // Tab 切换时清除匹配缓存，以便重新匹配

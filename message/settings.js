@@ -99,7 +99,14 @@
                 testId = crypto.randomUUID();
                 sessionStorage.setItem('nju-message-test-id', testId);
             } else await messageNotice('配置已保存', '消息订阅配置已保存在本地。');
-        } catch (error) { messageStatus(error.message, true); await messageNotice('操作失败', error.message, true); }
+        } catch (error) {
+            if (test && !/未确认|冲突|超过安全重试期限/.test(error?.message || '')) {
+                testId = crypto.randomUUID();
+                sessionStorage.setItem('nju-message-test-id', testId);
+            }
+            messageStatus(error.message, true);
+            await messageNotice('操作失败', error.message, true);
+        }
         finally { fields.disabled = false; busy = false; }
     }
 

@@ -88,7 +88,18 @@
         for (const o of oldSynced) {
             const k = keyOf(o);
             const i = newCourses.findIndex((n, idx) => !matchedIdx.has(idx) && keyOf(n) === k);
-            if (i >= 0) { matchedIdx.add(i); result.push(o); }
+            if (i >= 0) {
+                matchedIdx.add(i);
+                const fresh = newCourses[i];
+                const next = Object.assign({}, o);
+                if (fresh.cls && fresh.cls !== o.cls) {
+                    next.cls = fresh.cls;
+                    next.note = fresh.note || '';
+                } else if (fresh.note) {
+                    next.note = fresh.note;
+                }
+                result.push(next);
+            }
             // 未匹配 → 丢弃（已退课）
         }
         newCourses.forEach((n, idx) => {

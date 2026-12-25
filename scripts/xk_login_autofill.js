@@ -35,16 +35,21 @@
                 return;
             }
 
+            let filled = false;
             if (userId(cfg)) {
                 u.value = userId(cfg);
                 u.dispatchEvent(new Event('input', { bubbles: true }));
                 u.dispatchEvent(new Event('change', { bubbles: true }));
+                filled = true;
             }
             if (cfg['login_pass']) {
                 p.value = cfg['login_pass'];
                 p.dispatchEvent(new Event('input', { bubbles: true }));
                 p.dispatchEvent(new Event('change', { bubbles: true }));
+                filled = true;
             }
+
+            if (!filled) return;
 
             // ── 状态提示框（仅在成功定位表单后创建）──
             const box = document.createElement('div');

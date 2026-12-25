@@ -143,11 +143,19 @@
             this.trigger.setAttribute('aria-expanded', 'false');
             this.menu.setAttribute('aria-hidden', 'true');
 
+            const clearCardLayer = () => {
+                if (!this._card) return;
+                if (!this._card.querySelector('.nju-dropdown.open')) {
+                    this._card.style.zIndex = '';
+                    this._card.style.position = '';
+                }
+            };
+
             if (immediate || reducedMotion() || wasHeight <= 0) {
                 this.menu.hidden = true;
                 this.menu.style.height = '';
                 delete this.menu.dataset.motion;
-                if (this._card) { this._card.style.zIndex = ''; this._card.style.position = ''; }
+                clearCardLayer();
                 return;
             }
 
@@ -163,7 +171,7 @@
                 this.menu.hidden = true;
                 this.menu.style.height = '';
                 delete this.menu.dataset.motion;
-                if (this._card) { this._card.style.zIndex = ''; this._card.style.position = ''; }
+                clearCardLayer();
             });
         }
 

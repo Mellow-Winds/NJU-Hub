@@ -21,7 +21,10 @@
         "data/ai_cache.json",
         "data/merged_ratings.json"
       ],
-      "matches": ["*://*.nju.edu.cn/*"]
+      "matches": [
+        "*://*.nju.edu.cn/*",
+        "*://p-nju.seec.seecoder.cn/*"
+      ]
     }
   ],
   "host_permissions": [

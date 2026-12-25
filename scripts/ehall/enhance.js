@@ -235,8 +235,10 @@
         if (!sorting || event.button !== 0 || tabDrag) return;
         const controller = new AbortController();
         const capture = nav;
+        const tabsEl = nav.querySelector('.nju-ehall-tabs');
+        const originalDomOrder = tabsEl ? [...tabsEl.children].map(el => el.dataset.tab) : [];
         const drag = { id: item.dataset.tab, item, capture, controller, pointerId: event.pointerId,
-            originalOrder: [...savedOrder], startX: event.clientX, startY: event.clientY, started: false };
+            originalOrder: [...savedOrder], originalDomOrder, startX: event.clientX, startY: event.clientY, started: false };
         tabDrag = drag;
         capture.setPointerCapture(event.pointerId);
         const options = { signal: controller.signal, capture: true };
@@ -294,8 +296,11 @@
             savedOrder = drag.originalOrder;
             if (drag.started && !immediate) {
                 const elements = [...nav.querySelector('.nju-ehall-tabs').children];
-                const ids = Core.order(savedOrder, elements.map(element => element.dataset.tab));
-                placeTabs(ids.map(id => elements.find(element => element.dataset.tab === id)));
+                const fallbackOrder = drag.originalDomOrder.length ? drag.originalDomOrder : elements.map(element => element.dataset.tab);
+                const ids = drag.originalOrder.length
+                    ? Core.order(drag.originalOrder, fallbackOrder)
+                    : fallbackOrder;
+                placeTabs(ids.map(id => elements.find(element => element.dataset.tab === id)).filter(Boolean));
             }
         }
         tabDrag = null;

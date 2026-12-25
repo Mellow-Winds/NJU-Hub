@@ -183,19 +183,63 @@
             || /^\s*(?:<!doctype|<html|<head|<body)/i.test(sample || '');
     }
 
-    function looksLikeLoginPage(url, text) {
-        return /authserver|\/login(?:\.php)?(?:[/?#]|$)/i.test(url || '')
-            || /(?:请先登录|登录后访问|用户名|密码|未登录|login|sign in|access denied|forbidden)/i.test((text || '').slice(0, 4000));
+    function filenameFromContentDisposition(header) {
+        if (!header) return '';
+        const utf8Match = header.match(/filename\*\s*=\s*(?:UTF-8|utf-8)''([^;\r\n]+)/i);
+        if (utf8Match) {
+            try { return decodeURIComponent(utf8Match[1].trim().replace(/^["']|["']$/g, '')); } catch (_) {}
+        }
+        const plainMatch = header.match(/filename\s*=\s*"([^"]+)"|filename\s*=\s*([^;\r\n]+)/i);
+        if (plainMatch) return (plainMatch[1] || plainMatch[2] || '').trim();
+        return '';
     }
 
-    async function fetchHtmlPage(url, expectedOrigin) {
+    function createTimeoutSignal(parentSignal, timeoutMs = 30000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(new DOMException('Timeout', 'TimeoutError')), timeoutMs);
+        const onAbort = () => controller.abort(parentSignal.reason);
+        if (parentSignal) {
+            if (parentSignal.aborted) {
+                clearTimeout(timer);
+                controller.abort(parentSignal.reason);
+                return { signal: controller.signal, cleanup: () => {} };
+            }
+            parentSignal.addEventListener('abort', onAbort, { once: true });
+        }
+        return {
+            signal: controller.signal,
+            cleanup: () => {
+                clearTimeout(timer);
+                if (parentSignal) parentSignal.removeEventListener('abort', onAbort);
+            }
+        };
+    }
+
+    function looksLikeLoginPage(url, text) {
+        if (/authserver|\/login(?:\.php)?(?:[/?#]|$)/i.test(url || '')) return true;
+        const head = String(text || '').slice(0, 8000);
+        const titleMatch = head.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+        if (titleMatch && /(?:登录|login|sign\s*in)/i.test(titleMatch[1])) return true;
+        if (/<form[^>]+action=["'][^"']*login\/index\.php/i.test(head)) return true;
+        if (/<(?:div|form)[^>]+id=["']login["']/i.test(head) && /type=["']password["']/i.test(head)) return true;
+        return /(?:请先登录|登录后访问|未登录)/.test(head.slice(0, 4000));
+    }
+
+    async function fetchHtmlPage(url, expectedOrigin, signal) {
         const safeUrl = sameOriginUrl(url, location.href, expectedOrigin || location.origin);
         if (!safeUrl) throw new Error('链接不是当前 SElearning 站点地址');
-        const response = await fetch(safeUrl, {
-            credentials: 'include',
-            redirect: 'follow',
-            cache: 'no-store'
-        });
+        const { signal: reqSignal, cleanup } = createTimeoutSignal(signal, 30000);
+        let response;
+        try {
+            response = await fetch(safeUrl, {
+                credentials: 'include',
+                redirect: 'follow',
+                cache: 'no-store',
+                signal: reqSignal
+            });
+        } finally {
+            cleanup();
+        }
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const finalUrl = sameOriginUrl(response.url || safeUrl, safeUrl, expectedOrigin || location.origin);
         if (!finalUrl) throw new Error('登录状态可能已失效，页面跳转到了非 SElearning 地址');
@@ -223,14 +267,21 @@
         return blob;
     }
 
-    async function fetchFilePayload(url, filename, expectedOrigin) {
+    async function fetchFilePayload(url, filename, expectedOrigin, signal) {
         const safeUrl = sameOriginUrl(url, location.href, expectedOrigin || location.origin);
         if (!safeUrl) throw new Error('文件链接不是当前 SElearning 站点地址');
-        const response = await fetch(safeUrl, {
-            credentials: 'include',
-            redirect: 'follow',
-            cache: 'no-store'
-        });
+        const { signal: reqSignal, cleanup } = createTimeoutSignal(signal, 30000);
+        let response;
+        try {
+            response = await fetch(safeUrl, {
+                credentials: 'include',
+                redirect: 'follow',
+                cache: 'no-store',
+                signal: reqSignal
+            });
+        } finally {
+            cleanup();
+        }
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const finalUrl = sameOriginUrl(response.url || safeUrl, safeUrl, expectedOrigin || location.origin);
         if (!finalUrl) throw new Error('登录状态可能已失效，文件跳转到了非 SElearning 地址');
@@ -249,18 +300,22 @@
             };
         }
         if (/authserver|\/login(?:\.php)?(?:[/?#]|$)/i.test(finalUrl)) throw new Error('当前登录状态无效或文件无权访问');
-        return { kind: 'file', blob: await classifyBlob(blob, filename), url: finalUrl };
+        const headerName = filenameFromContentDisposition(response.headers?.get?.('content-disposition') || '');
+        const urlName = filenameFromUrl(finalUrl);
+        const resolvedName = headerName || (/\.[a-z0-9]{2,5}$/i.test(urlName) && !/\.php$/i.test(urlName) ? urlName : '') || filename;
+        return { kind: 'file', blob: await classifyBlob(blob, resolvedName), url: finalUrl, filename: resolvedName };
     }
 
-    async function resolveFileBlob(file, expectedOrigin) {
-        const first = await fetchFilePayload(file.url, file.downloadName || file.name, expectedOrigin);
+    async function resolveFileBlob(file, expectedOrigin, signal) {
+        const first = await fetchFilePayload(file.url, file.downloadName || file.name, expectedOrigin, signal);
         if (first.kind === 'file') return first;
 
         const candidates = collectEmbeddedFileUrls(first.document, first.url, expectedOrigin);
         let lastError = null;
         for (const candidate of candidates) {
+            if (signal?.aborted) throw new Error('已取消下载');
             try {
-                const resolved = await fetchFilePayload(candidate, file.downloadName || file.name, expectedOrigin);
+                const resolved = await fetchFilePayload(candidate, file.downloadName || file.name, expectedOrigin, signal);
                 if (resolved.kind === 'file') return resolved;
             } catch (error) {
                 lastError = error;
@@ -333,7 +388,7 @@
         document.body.appendChild(anchor);
         anchor.click();
         anchor.remove();
-        setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
     }
 
     function fileExtension(filename) {
@@ -482,7 +537,7 @@
         dialog.mask.querySelector('.selearning-dl-close').focus();
     }
 
-    function renderDownloadProgress(dialog, total) {
+    function renderDownloadProgress(dialog, total, onCancel) {
         dialog.mask.innerHTML = `<div class="lms-panel lms-progress-panel">
             <div class="lms-header"><h3>课件下载</h3></div>
             <div class="lms-progress-body" role="status">
@@ -491,8 +546,15 @@
                 <div class="lms-progress-subtitle">文件将保存到浏览器的下载目录。</div>
                 <div class="lms-progress-count" data-progress-count>已处理 0 / ${total}</div>
                 <div class="lms-progress-current" data-progress-current></div>
+                <button type="button" class="lms-btn selearning-dl-cancel" style="margin-top:16px">取消下载</button>
             </div>
         </div>`;
+        const cancelBtn = dialog.mask.querySelector('.selearning-dl-cancel');
+        if (cancelBtn && onCancel) cancelBtn.onclick = () => {
+            cancelBtn.disabled = true;
+            cancelBtn.textContent = '正在取消...';
+            onCancel();
+        };
     }
 
     function renderDownloadComplete(dialog, results) {
@@ -528,20 +590,25 @@
     async function runDownloadQueue(dialog, selected) {
         if (dialog.running || !selected.length) return;
         dialog.running = true;
-        renderDownloadProgress(dialog, selected.length);
+        const controller = new AbortController();
+        renderDownloadProgress(dialog, selected.length, () => controller.abort());
         const results = [];
         const expectedOrigin = location.origin;
         for (const file of selected) {
+            if (controller.signal.aborted) {
+                results.push({ file, ok: false, error: '已取消下载' });
+                continue;
+            }
             const count = dialog.mask.querySelector('[data-progress-count]');
             const current = dialog.mask.querySelector('[data-progress-current]');
             if (count) count.textContent = `已处理 ${results.length} / ${selected.length}`;
             if (current) current.textContent = `当前文件：${file.displayName}`;
             try {
-                const resolved = await resolveFileBlob(file, expectedOrigin);
-                triggerBlobDownload(resolved.blob, file.downloadName || file.name);
+                const resolved = await resolveFileBlob(file, expectedOrigin, controller.signal);
+                triggerBlobDownload(resolved.blob, resolved.filename || file.downloadName || file.name);
                 results.push({ file, ok: true });
             } catch (error) {
-                results.push({ file, ok: false, error: error?.message || '下载失败' });
+                results.push({ file, ok: false, error: controller.signal.aborted ? '已取消下载' : (error?.message || '下载失败') });
             }
             if (count) count.textContent = `已处理 ${results.length} / ${selected.length}`;
             await new Promise(resolve => setTimeout(resolve, 180));

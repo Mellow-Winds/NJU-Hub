@@ -28,6 +28,14 @@
         const loginLink = document.querySelector('a[href*="login.mooc"]');
         if (!loginLink) return; // 已登录，无需跳转
 
+        // 防止 SSO 回跳失败时进入无限重定向循环（30 秒冷却）
+        const GUARD_KEY = 'nju_spoc_redirect_ts';
+        try {
+            const lastRedirect = Number(sessionStorage.getItem(GUARD_KEY) || 0);
+            if (Date.now() - lastRedirect < 30000) return;
+            sessionStorage.setItem(GUARD_KEY, String(Date.now()));
+        } catch (_) { /* sessionStorage 不可用则照常跳转 */ }
+
         // 跳转到统一身份认证入口
         // /oauth/toMoocAuth.mooc 会携带 service 参数重定向到 authserver.nju.edu.cn
         window.location.href = '/oauth/toMoocAuth.mooc';

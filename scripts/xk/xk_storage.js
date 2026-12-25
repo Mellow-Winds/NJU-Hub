@@ -46,6 +46,7 @@
         MAJOR: 'course_major',
         PREF: 'course_pref',
         AI_LAST_FETCH: 'NJU_AI_LAST_FETCH',
+        DB_LAST_FETCH: 'NJU_DB_LAST_FETCH',
         GITHUB_RAW: 'https://raw.githubusercontent.com/Mellow-Winds/NJU-Hub/main/data/ai_cache.json'
     };
 

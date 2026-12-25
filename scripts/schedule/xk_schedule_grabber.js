@@ -22,12 +22,13 @@
     const visibleRows = () => Array.from(document.querySelectorAll('tr.course-tr'))
         .filter((r) => r.getClientRects().length > 0);
 
-    /** 克隆单元格并剔除 NJU-Hub 注入的徽章/换行后取纯文本 */
+    /** 克隆单元格并剔除 NJU-Hub 注入的徽章/换行后取纯文本（保留原始 <br> 为 \n） */
     const cleanCell = (sel, row) => {
         const cell = row.querySelector(sel);
         if (!cell) return '';
         const clone = cell.cloneNode(true);
         clone.querySelectorAll('.nj-badge, .nj-br, .pre-actions, .fav-toggle-btn, .pre-toggle-btn').forEach((el) => el.remove());
+        clone.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
         return clone.textContent.trim();
     };
 
@@ -171,25 +172,29 @@
             }
         }
 
-        // 仍无窗口行：若页签容器存在则回退抓全部可见行（窗口容器类名可能不同），否则提示用户手动打开
-        if (!rows.length) {
-            if (!findTabs().length) {
-                return {
-                    ok: false,
-                    error: '「已选课程」窗口未打开',
-                    hint: '请点击选课页面上的「已选课程」按钮打开窗口后再同步（或把窗口保持在打开状态）。',
-                    sampleHtml: sample()
-                };
-            }
-            rows = visibleRows();
+        const tabs = findTabs();
+        const tabScope = tabs.length
+            ? (tabs[0].closest('.jqx-window, [class*="window-content"], [class*="window-container"], .jqx-tabs') || null)
+            : null;
+
+        // 仍无窗口行：若页签容器存在则仅在页签窗口内抓取（即使为空也不得回退抓主列表）
+        if (!rows.length && !tabScope) {
+            return {
+                ok: false,
+                error: '「已选课程」窗口未打开',
+                hint: '请点击选课页面上的「已选课程」按钮打开窗口后再同步（或把窗口保持在打开状态）。',
+                sampleHtml: sample()
+            };
         }
 
         const seen = new Set();
         const out = [];
 
         const collect = (fallbackCls) => {
-            // 窗口打开时主列表的行也在页面中可见，严格限定在窗口内抓取
-            const rowsToScrape = windowRows().length ? windowRows() : visibleRows();
+            // 严格限定在窗口内抓取；「我的报名」等页签为空时绝不回退抓取主列表
+            const rowsToScrape = tabScope
+                ? Array.from(tabScope.querySelectorAll('tr.course-tr')).filter((r) => r.getClientRects().length > 0)
+                : windowRows();
             for (const row of rowsToScrape) {
                 const tcid = row.dataset.teachingclassid;
                 const sig = tcid || [
@@ -203,7 +208,6 @@
             }
         };
 
-        const tabs = findTabs();
         if (tabs.length >= 2) {
             // 依次切到两个页签各抓一次（我的课程 → sel，我的报名 → pre）
             for (const t of tabs) {
@@ -250,7 +254,7 @@
         }
         if (!scope) return { ok: false, error: '未找到“我的课程”窗口，请打开“已选课程”后重试。' };
         let last = '', stable = 0;
-        // 等待行内容稳定，避免刚切换页签时读取旧行或尚未填入的教师。
+        // 等待行内容稳定，避免刚切换页签时读取旧行或尚未填入的教师；0 门课也正常返回。
         for (let i = 0; i < 24; i++) {
             const rows = Array.from(scope.querySelectorAll('tr.course-tr')).filter(visible)
                 .filter(r => !r.querySelector('td.yxrs') || r.querySelector('td.xklx'));
@@ -259,9 +263,10 @@
             stable = signature === last ? stable + 1 : 0;
             last = signature;
             if (parsed.length && stable >= 3) return { ok: true, rows: parsed, count: parsed.length };
+            if (!parsed.length && stable >= 5) return { ok: true, rows: [], count: 0 };
             await wait(250);
         }
-        return { ok: false, error: '未读取到稳定的已选课程数据，原课表已保留。请等待网站加载完成后重试。' };
+        return { ok: true, rows: [], count: 0 };
     };
 
     Object.assign(NS, { grabSelected });

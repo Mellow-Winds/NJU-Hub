@@ -37,10 +37,12 @@
         let Config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
 
         const loadConfig = async () => {
-            const data = await chrome.storage.local.get([
-                'ui_theme_color',
-                'lms_video_autojump', 'lms_video_remove_restrict',
-                'lms_dl_default_all', 'lms_dl_show_checkbox', 'lms_dl_concurrency', 'lms_dl_mode'
+            const [data, syncData] = await Promise.all([
+                chrome.storage.local.get([
+                    'lms_video_autojump', 'lms_video_remove_restrict',
+                    'lms_dl_default_all', 'lms_dl_show_checkbox', 'lms_dl_concurrency', 'lms_dl_mode'
+                ]),
+                chrome.storage.sync.get(['ui_theme_color'])
             ]);
 
             if (typeof data.lms_video_autojump === 'boolean') Config.video.autoJump = data.lms_video_autojump;
@@ -51,7 +53,7 @@
             if (typeof data.lms_dl_default_all === 'boolean') Config.download.defaultSelectAll = data.lms_dl_default_all;
             if (typeof data.lms_dl_show_checkbox === 'boolean') Config.download.showCheckbox = data.lms_dl_show_checkbox;
 
-            const themeColor = typeof data.ui_theme_color === 'string' && data.ui_theme_color.trim() ? data.ui_theme_color.trim() : '#0ea5e9';
+            const themeColor = typeof syncData.ui_theme_color === 'string' && syncData.ui_theme_color.trim() ? syncData.ui_theme_color.trim() : '#0ea5e9';
             return { themeColor };
         };
 
@@ -185,9 +187,31 @@
     }
 
     function sanitizeFilename(filename) {
-        return String(filename || 'download')
+        let safe = String(filename || 'download')
             .replace(/[<>:"/\\|?*\u0000-\u001F]/g, '_')
+            .replace(/^[. ]+|[. ]+$/g, '')
             .trim() || 'download';
+        if (/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(safe)) safe = `_${safe}`;
+        return safe;
+    }
+
+    function combineAbortSignals(signal, timeoutMs) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(new DOMException('Timeout', 'TimeoutError')), timeoutMs);
+        const onAbort = () => controller.abort(signal.reason);
+        if (signal) {
+            if (signal.aborted) {
+                clearTimeout(timer);
+                controller.abort(signal.reason);
+                return { signal: controller.signal, cleanup: () => {} };
+            }
+            signal.addEventListener('abort', onAbort, { once: true });
+        }
+        const cleanup = () => {
+            clearTimeout(timer);
+            if (signal) signal.removeEventListener('abort', onAbort);
+        };
+        return { signal: controller.signal, cleanup };
     }
 
     function escapeHtml(value) {
@@ -287,7 +311,7 @@
         document.body.appendChild(anchor);
         anchor.click();
         anchor.remove();
-        setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
     }
 
     function extractPreviewFileUrl(viewerUrl) {
@@ -448,10 +472,16 @@
         async authorizePdf(file, signal) {
             const params = new URLSearchParams({ preview: 'true', refer_id: file.activityId, refer_type: 'learning_activity' });
             const path = `/api/uploads/reference/document/${encodeURIComponent(file.referenceId)}/url?${params}`;
-            const response = await fetch(path, {
-                cache: 'no-store', headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                signal: AbortSignal.any([signal, AbortSignal.timeout(10000)])
-            });
+            const { signal: combinedSignal, cleanup } = combineAbortSignals(signal, 10000);
+            let response;
+            try {
+                response = await fetch(path, {
+                    cache: 'no-store', headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    signal: combinedSignal
+                });
+            } finally {
+                cleanup();
+            }
             if (response.status === 429) return { limited: true, reason: '请求过于频繁，请稍后重试' };
             if ([401, 403].includes(response.status) || /authserver|login/i.test(response.url)) {
                 return { reason: '请检查登录状态和文件权限' };
@@ -466,22 +496,34 @@
         },
 
         async submitFile(file, url, method, signal) {
-            // 文档预览可能是转换后的 PDF。仅在确认文件头后使用 PDF 后缀。
+            // 文档预览可能是转换后的 PDF，也可能是原始 Office 二进制：先检测真实文件头再决定扩展名。
             if (/\.(docx?|pptx?|xlsx?)$/i.test(file.name)) {
                 const response = await fetch(url, { signal, redirect: 'error' });
                 if (!response.ok) return { file, ok: false, reason: `HTTP ${response.status}` };
-                const filename = file.name.replace(/\.[^.]+$/, '.pdf');
-                const checked = await classifyFileResponse(response, filename);
-                if (!checked.ok) return { file, ok: false, reason: checked.reason };
+                const blob = await response.blob();
+                if (!blob.size) return { file, ok: false, reason: '响应为空' };
+                const headerBytes = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
+                const headerText = new TextDecoder().decode(headerBytes);
+                const isPdf = headerText.startsWith('%PDF-');
+                const isZipOffice = headerBytes[0] === 0x50 && headerBytes[1] === 0x4b && /\.(docx|pptx|xlsx)$/i.test(file.name);
+                const isOleOffice = headerBytes[0] === 0xd0 && headerBytes[1] === 0xcf && headerBytes[2] === 0x11 && headerBytes[3] === 0xe0 && /\.(doc|ppt|xls)$/i.test(file.name);
+                if (!isPdf && !isZipOffice && !isOleOffice) {
+                    const checked = await classifyFileResponse(new Response(blob, { headers: response.headers }), file.name);
+                    return { file, ok: false, reason: checked.ok ? '文件内容与扩展名不匹配' : checked.reason };
+                }
+                const filename = isPdf ? file.name.replace(/\.[^.]+$/, '.pdf') : file.name;
                 if (signal?.aborted) return { file, ok: false, reason: '已停止' };
-                triggerBlobDownload(checked.blob, filename);
+                triggerBlobDownload(blob, filename);
                 return { file, ok: true, method, submitted: true };
             }
             const result = await runtimeMessage({ action: 'lmsWorkerDownload', url, filename: sanitizeFilename(file.name) });
             // 后台未回复时也可能已创建任务，提交后禁止自动重复下载。
             if (!result.ok) return { file, ok: false, reason: result.error || '浏览器下载失败' };
             if (!Number.isInteger(result.downloadId)) return { file, ok: true, method, submitted: true };
+            const pollDeadline = Date.now() + 180000;
             for (;;) {
+                if (signal?.aborted) return { file, ok: false, reason: '已停止' };
+                if (Date.now() > pollDeadline) return { file, ok: false, reason: '下载状态轮询超时，请查看浏览器下载记录' };
                 const info = await runtimeMessage({ action: 'lmsDownloadState', id: result.downloadId });
                 if (!info.ok || info.state === 'interrupted') return { file, ok: false, reason: info.error || '下载中断' };
                 if (info.state === 'complete') {
@@ -529,6 +571,10 @@
         },
 
         async downloadSingleByFilename(filename, btn) {
+            if (this.activeBatch) {
+                alert('上一批下载仍在进行，请稍后再试');
+                return;
+            }
             const courseId = location.pathname.match(/\/course\/(\d+)/)?.[1];
             if (!courseId) {
                 alert('无法识别当前课程 ID，请刷新页面后重试。');
@@ -538,6 +584,8 @@
             const originalText = btn.textContent;
             btn.disabled = true;
             btn.textContent = '下载中...';
+            const controller = new AbortController();
+            this.activeBatch = controller;
             try {
                 const files = await this.fetchCourseFiles(courseId, false);
                 const targetName = String(filename || '').trim();
@@ -550,7 +598,7 @@
                 const file = matches(scoped) || matches(files);
                 if (!file) throw new Error(`未在课程文件列表中找到：${targetName}`);
 
-                const [result] = await this.runDownloads([file], courseId);
+                const [result] = await this.runDownloads([file], courseId, controller.signal);
                 if (!result.ok) throw new Error(result.reason || '下载失败');
                 btn.textContent = '已开始';
                 setTimeout(() => { btn.textContent = originalText; }, 1500);
@@ -560,6 +608,7 @@
                 alert(`下载失败：${filename}\n原因：${detail.cause}\n建议：${detail.solution}`);
                 setTimeout(() => { btn.textContent = originalText; }, 2200);
             } finally {
+                if (this.activeBatch === controller) this.activeBatch = null;
                 btn.disabled = false;
             }
         },
