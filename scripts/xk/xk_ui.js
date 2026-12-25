@@ -40,6 +40,10 @@
     const CAMPUS_MAP = { 'XL': '仙林', 'GL': '鼓楼', 'PK': '浦口', 'SZ': '苏州' };
     const CAMPUS_IDX = { 'XL': 0, 'GL': 1, 'PK': 2, 'SZ': 3 };
 
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+
     // 临时配置（保存前）
     let tempConfig = {};
 
@@ -249,7 +253,7 @@
         list.forEach(([id, i]) => {
             const row = document.createElement('div');
             row.className = 'fav-row';
-            row.innerHTML = `<input type="checkbox" class="fav-check" value="${id}"><div class="fav-info"><div class="fav-name">${i.name}</div><div class="fav-detail">${i.teacher} | ${i.time}</div></div>`;
+            row.innerHTML = `<input type="checkbox" class="fav-check" value="${escapeHtml(id)}"><div class="fav-info"><div class="fav-name">${escapeHtml(i?.name)}</div><div class="fav-detail">${escapeHtml(i?.teacher)} | ${escapeHtml(i?.time)}</div></div>`;
             container.appendChild(row);
         });
     };

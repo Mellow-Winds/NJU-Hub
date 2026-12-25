@@ -3,6 +3,10 @@
 
 function initCourseModule() {
 
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+
     // ============================================================
     // 8. Data Manager (Red/Black DB & AI Cache)
     // ============================================================
@@ -43,9 +47,9 @@ function initCourseModule() {
         if (Array.isArray(comments)) {
             totalCount = comments.length;
             if (totalCount === 0) return '';
-            html = `<div style="font-weight:800;font-size:13px;color:var(--md-sys-color-primary);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--md-sys-color-outline-variant);">📋 ${key.replace('#',' - ')} (${totalCount}条评价)</div>`;
+            html = `<div style="font-weight:800;font-size:13px;color:var(--md-sys-color-primary);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--md-sys-color-outline-variant);">📋 ${escapeHtml(key.replace('#',' - '))} (${totalCount}条评价)</div>`;
             comments.forEach((c) => {
-                const safe = String(c).replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+                const safe = escapeHtml(c).replace(/\n/g,'<br>');
                 html += `<div style="font-size:12px;color:var(--md-sys-color-on-surface);margin-bottom:6px;padding:6px 8px;background:var(--md-sys-color-surface-container-low);border-radius:6px;border-left:3px solid var(--md-sys-color-primary);line-height:1.6;">${safe}</div>`;
             });
         } else if (typeof comments === 'object') {
@@ -54,13 +58,13 @@ function initCourseModule() {
                 totalCount += revs.length;
             }
             if (totalCount === 0) return '';
-            html = `<div style="font-weight:800;font-size:13px;color:var(--md-sys-color-primary);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--md-sys-color-outline-variant);">📋 ${key.replace('#',' - ')} (${totalCount}条评价)</div>`;
+            html = `<div style="font-weight:800;font-size:13px;color:var(--md-sys-color-primary);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--md-sys-color-outline-variant);">📋 ${escapeHtml(key.replace('#',' - '))} (${totalCount}条评价)</div>`;
             for (const [src, revs] of Object.entries(comments)) {
                 if (!revs || !Array.isArray(revs) || revs.length === 0) continue;
                 const label = srcLabels[src] || `📂 ${src}`;
-                html += `<div style="font-weight:700;color:var(--md-sys-color-on-surface-variant);margin:8px 0 4px;font-size:13px;">${label} (${revs.length}条)</div>`;
+                html += `<div style="font-weight:700;color:var(--md-sys-color-on-surface-variant);margin:8px 0 4px;font-size:13px;">${escapeHtml(label)} (${revs.length}条)</div>`;
                 revs.forEach((c) => {
-                    const safe = String(c).replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+                    const safe = escapeHtml(c).replace(/\n/g,'<br>');
                     html += `<div style="font-size:12px;color:var(--md-sys-color-on-surface);margin-bottom:6px;padding:6px 8px;background:var(--md-sys-color-surface-container-low);border-radius:6px;border-left:3px solid var(--md-sys-color-primary);line-height:1.6;">${safe}</div>`;
                 });
             }
@@ -117,12 +121,12 @@ function initCourseModule() {
                 item.style.animationDelay = (index * 30) + 'ms';
                 item.innerHTML = `
                     <label class="dm-item-label">
-                        <input type="checkbox" class="dm-check" value="${key}">
-                        <span class="dm-item-title">${displayTitle}</span>
+                        <input type="checkbox" class="dm-check" value="${escapeHtml(key)}">
+                        <span class="dm-item-title">${escapeHtml(displayTitle)}</span>
                     </label>
                     <div class="dm-item-right">
-                        <span class="dm-tag db">${reviewCount}条评价</span>
-                        ${hasAi ? `<span class="dm-tag ai">AI: ${ai[key]['综合评分'] || '?'}分</span>` : ''}
+                        <span class="dm-tag db">${escapeHtml(reviewCount)}条评价</span>
+                        ${hasAi ? `<span class="dm-tag ai">AI: ${escapeHtml(ai[key]['综合评分'] || '?')}分</span>` : ''}
                         <span class="dm-expand-hint">▼</span>
                     </div>
                 `;
@@ -160,10 +164,10 @@ function initCourseModule() {
                             panelHTML += `
                                 <div style="margin-top:14px;padding-top:12px;border-top:2px solid var(--md-sys-color-outline-variant);">
                                     <div style="font-weight:800;font-size:13px;color:#660874;margin-bottom:8px;">🤖 AI 深度解析</div>
-                                    <div style="font-size:12px;color:var(--md-sys-color-on-surface);margin-bottom:4px;">● <b>给分:</b> ${a['给分'] || '—'}</div>
-                                    <div style="font-size:12px;color:var(--md-sys-color-on-surface);margin-bottom:4px;">● <b>任务:</b> ${a['事少'] || '—'}</div>
-                                    <div style="font-size:12px;color:var(--md-sys-color-on-surface);margin-bottom:4px;">● <b>签到:</b> ${a['签到'] || '—'}</div>
-                                    <div style="font-size:12px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--md-sys-color-outline-variant);color:#1b5e20;font-weight:bold;">结论: ${a['总结'] || '—'}</div>
+                                    <div style="font-size:12px;color:var(--md-sys-color-on-surface);margin-bottom:4px;">● <b>给分:</b> ${escapeHtml(a['给分'] || '—')}</div>
+                                    <div style="font-size:12px;color:var(--md-sys-color-on-surface);margin-bottom:4px;">● <b>任务:</b> ${escapeHtml(a['事少'] || '—')}</div>
+                                    <div style="font-size:12px;color:var(--md-sys-color-on-surface);margin-bottom:4px;">● <b>签到:</b> ${escapeHtml(a['签到'] || '—')}</div>
+                                    <div style="font-size:12px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--md-sys-color-outline-variant);color:#1b5e20;font-weight:bold;">结论: ${escapeHtml(a['总结'] || '—')}</div>
                                     <div style="font-size:11px;margin-top:8px;padding-top:6px;border-top:1px solid var(--md-sys-color-outline-variant);color:var(--md-sys-color-on-surface-variant);text-align:center;">⚠️ AI 生成可能有误，注意核实。如需核实请看原评价。</div>
                                 </div>`;
                         }
@@ -293,8 +297,8 @@ function initCourseModule() {
             <div class="schedule-list">
                 ${items.map((c) => `
                     <div class="schedule-item">
-                        <div class="t1">${c.name || '未命名课程'}</div>
-                        <div class="t2">${c.timeStr || ''}</div>
+                        <div class="t1">${escapeHtml(c.name || '未命名课程')}</div>
+                        <div class="t2">${escapeHtml(c.timeStr || '')}</div>
                     </div>
                 `).join('')}
             </div>
@@ -541,7 +545,8 @@ function initCourseModule() {
         });
     }
 
-    const SEATABLE_TOKEN = '00f50a5653ad7f17f018fbc3a8a88d141ad33e23';
+    // SeaTable Token 不再硬编码在客户端代码中，改为从本地存储读取（键名: seatable_api_token）。
+    // 建议上游轮换已暴露的旧 Token，或改用公开只读数据源（如 GitHub Raw）。
     const SEATABLE_SERVER = 'https://table.nju.edu.cn';
     const SEATABLE_TABLE = 'opendata_export';
 
@@ -610,7 +615,11 @@ function initCourseModule() {
             })();
 
             const seatablePromise = (async () => {
-                const result = await seatableSync({ apiToken: SEATABLE_TOKEN, serverUrl: SEATABLE_SERVER, tableName: SEATABLE_TABLE });
+                const { seatable_api_token: apiToken } = await chrome.storage.local.get(['seatable_api_token']);
+                if (!apiToken) {
+                    throw new Error('未配置本地 SeaTable Token（chrome.storage.local.seatable_api_token），已跳过 SeaTable 同步');
+                }
+                const result = await seatableSync({ apiToken, serverUrl: SEATABLE_SERVER, tableName: SEATABLE_TABLE });
                 return { merged: result.mergedCount || 0, total: result.courseCount || 0 };
             })();
 

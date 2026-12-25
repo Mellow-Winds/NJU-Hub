@@ -288,7 +288,7 @@ function renderCards() {
         const a = document.createElement('a');
         a.className = 'portal-card ripple-container';
         a.dataset.liquidGlass = 'capsule';
-        a.href = card.url;
+        a.href = safeHttpUrl(card.url);
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
 
@@ -318,7 +318,16 @@ function renderCards() {
     });
 }
 
-// ===== 6. 提取域名 =====
+// ===== 6. 链接协议校验与提取域名 =====
+function safeHttpUrl(rawUrl) {
+    try {
+        const u = new URL(rawUrl);
+        return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : '#';
+    } catch {
+        return '#';
+    }
+}
+
 function extractHost(url) {
     try {
         const u = new URL(url);

@@ -55,7 +55,8 @@
 
     /** @param {number} H 每节高度 px @param {boolean} includeBase 是否含 body/reset 基础规则（仅导出用） */
     const gridCssFor = (H, includeBase) => {
-        const h = H || 44;
+        const numH = Number(H);
+        const h = Number.isFinite(numH) && numH > 0 ? numH : 44;
         const css = GRID_CSS_TEMPLATE
             .replace(/@@AXISH@@/g, String(NROWS * h))
             .replace(/@@H@@/g, String(h))

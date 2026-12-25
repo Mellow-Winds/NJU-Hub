@@ -14,6 +14,10 @@
 
     const NJU_PURPLE = '#660874';
 
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+
     // ── 样式注入 ──────────────────────────────────────────
 
     function injectStyles() {
@@ -304,9 +308,9 @@
                 const detailText = item.points ? `得分 ${item.points}${item.grade ? ' · ' + item.grade : ''}` : (item.grade || '');
                 itemsHtml += `
                     <div class="pe-item-card">
-                        <div class="pe-item-name">${item.name}</div>
-                        <div class="pe-item-score ${gClass}">${item.score || '—'}</div>
-                        <div class="pe-item-detail ${gClass}">${detailText}</div>
+                        <div class="pe-item-name">${escapeHtml(item.name)}</div>
+                        <div class="pe-item-score ${gClass}">${escapeHtml(item.score || '—')}</div>
+                        <div class="pe-item-detail ${gClass}">${escapeHtml(detailText)}</div>
                     </div>
                 `;
             }
@@ -323,8 +327,8 @@
                 if (b.value) {
                     basicHtml += `
                         <div class="pe-item-card">
-                            <div class="pe-item-name">${b.name}</div>
-                            <div class="pe-item-score">${b.value}</div>
+                            <div class="pe-item-name">${escapeHtml(b.name)}</div>
+                            <div class="pe-item-score">${escapeHtml(b.value)}</div>
                         </div>
                     `;
                 }
@@ -337,8 +341,8 @@
                 for (const v of pftData.visionItems) {
                     visionCards += `
                         <div class="pe-item-card">
-                            <div class="pe-item-name">${v.name}</div>
-                            <div class="pe-item-score" style="font-size:18px;">${v.value}</div>
+                            <div class="pe-item-name">${escapeHtml(v.name)}</div>
+                            <div class="pe-item-score" style="font-size:18px;">${escapeHtml(v.value)}</div>
                         </div>
                     `;
                 }
@@ -349,10 +353,10 @@
             }
 
             pftHtml = `
-                <div class="pe-section-title">体测成绩 · ${pftData.period}</div>
+                <div class="pe-section-title">体测成绩 · ${escapeHtml(pftData.period)}</div>
                 <div class="pe-total-box">
                     <div class="pe-total-label">体测总分</div>
-                    <div class="pe-total-value">${pftData.totalScore || '—'}</div>
+                    <div class="pe-total-value">${escapeHtml(pftData.totalScore || '—')}</div>
                 </div>
                 <div class="pe-item-grid">${itemsHtml}</div>
                 <div class="pe-item-grid">${basicHtml}</div>
@@ -361,7 +365,7 @@
         } else if (pftData && pftData.error) {
             pftHtml = `
                 <div class="pe-section-title">体测成绩</div>
-                <div class="pe-error-box">${pftData.error}</div>
+                <div class="pe-error-box">${escapeHtml(pftData.error)}</div>
             `;
         }
 
@@ -377,8 +381,8 @@
                         const isTotal = key === '总成绩';
                         pills += `
                             <div class="pe-score-pill ${isTotal ? 'total' : ''}">
-                                <div class="pe-score-pill-name">${key}</div>
-                                <div class="pe-score-pill-val">${c.scores[key]}</div>
+                                <div class="pe-score-pill-name">${escapeHtml(key)}</div>
+                                <div class="pe-score-pill-val">${escapeHtml(c.scores[key])}</div>
                             </div>
                         `;
                     }
@@ -388,8 +392,8 @@
                     if (!scoreKeys.includes(k)) {
                         pills += `
                             <div class="pe-score-pill">
-                                <div class="pe-score-pill-name">${k}</div>
-                                <div class="pe-score-pill-val">${v}</div>
+                                <div class="pe-score-pill-name">${escapeHtml(k)}</div>
+                                <div class="pe-score-pill-val">${escapeHtml(v)}</div>
                             </div>
                         `;
                     }
@@ -397,10 +401,10 @@
                 courseCards += `
                     <div class="pe-course-card">
                         <div class="pe-course-header">
-                            <span class="pe-course-name">${c.courseName}</span>
-                            <span class="pe-course-term">${c.termName}</span>
+                            <span class="pe-course-name">${escapeHtml(c.courseName)}</span>
+                            <span class="pe-course-term">${escapeHtml(c.termName)}</span>
                         </div>
-                        <div class="pe-course-meta">${c.schedule}${c.teacher ? ' | ' + c.teacher : ''}</div>
+                        <div class="pe-course-meta">${escapeHtml(c.schedule)}${c.teacher ? ' | ' + escapeHtml(c.teacher) : ''}</div>
                         <div class="pe-score-row">${pills}</div>
                     </div>
                 `;
@@ -419,11 +423,11 @@
         overlay.innerHTML = `
             <div id="pe-maxi-card">
                 <div class="pe-modal-close" id="close-pe-modal">✕</div>
-                <div class="pe-time-stamp">截至 ${currentTimeString}</div>
+                <div class="pe-time-stamp">截至 ${escapeHtml(currentTimeString)}</div>
 
                 <div class="pe-user-profile-box">
-                    <div>姓名：<span>${name}</span></div>
-                    <div>学号：<span>${uid}</span></div>
+                    <div>姓名：<span>${escapeHtml(name)}</span></div>
+                    <div>学号：<span>${escapeHtml(uid)}</span></div>
                 </div>
 
                 ${pftHtml}
@@ -454,7 +458,7 @@
                 <div id="pe-copy-card">
                     <div class="pe-text-box-title">请选择并复制下方文本</div>
                     <div class="pe-text-box-tips">已为您自动选定全文。请直接使用快捷键 [Ctrl + C] 或 [Cmd + C] 完成复制。</div>
-                    <textarea class="pe-copy-textarea" id="pe-textarea-target" readonly>${briefText}</textarea>
+                    <textarea class="pe-copy-textarea" id="pe-textarea-target" readonly>${escapeHtml(briefText)}</textarea>
                     <button class="pe-text-box-close" id="close-pe-textarea">返回详情界面</button>
                 </div>
             `;
@@ -523,8 +527,8 @@
 
         mini.innerHTML = `
             <div class="pe-mini-title">体测总分</div>
-            <div class="pe-mini-score">${pftTotal}</div>
-            <div class="pe-mini-sub">教学最新总成绩：${ptmTotal}</div>
+            <div class="pe-mini-score">${escapeHtml(pftTotal)}</div>
+            <div class="pe-mini-sub">教学最新总成绩：${escapeHtml(ptmTotal)}</div>
             <button class="pe-mini-btn" id="open-pe-detail">点击查看详情</button>
         `;
         mini.style.display = 'flex';
