@@ -30,6 +30,10 @@
 
     const NJU_PURPLE = '#660874';
 
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+
     const injectStyles = () => {
         const style = document.createElement('style');
         style.innerHTML = `
@@ -277,28 +281,28 @@
         overlay.innerHTML = `
             <div id="gpa-maxi-card">
                 <div class="modal-close" id="close-gpa-modal">✕</div>
-                <div class="time-stamp">截至 ${currentTimeString}</div>
+                <div class="time-stamp">截至 ${escapeHtml(currentTimeString)}</div>
 
                 <div class="user-profile-box">
-                    <div>姓名：<span>${profile.name}</span></div>
-                    <div>学号：<span>${profile.uid}</span></div>
+                    <div>姓名：<span>${escapeHtml(profile.name)}</span></div>
+                    <div>学号：<span>${escapeHtml(profile.uid)}</span></div>
                 </div>
 
                 <div class="main-gpa-box">
                     <div class="gpa-label">您的 GPA 是</div>
-                    <div class="gpa-value">${data.gpa.toFixed(2)}</div>
+                    <div class="gpa-value">${escapeHtml(data.gpa.toFixed(2))}</div>
                 </div>
 
                 <div class="info-grid-vertical">
                     <div class="info-item-single">
                         <div class="item-label">当前总排名情况</div>
-                        <div class="item-val purple">${data.rank} / ${data.total}</div>
-                        <div class="item-sub-desc">本专业 ${data.total} 人</div>
+                        <div class="item-val purple">${escapeHtml(data.rank)} / ${escapeHtml(data.total)}</div>
+                        <div class="item-sub-desc">本专业 ${escapeHtml(data.total)} 人</div>
                     </div>
 
                     <div class="info-item-single">
                         <div class="item-label">排名百分比</div>
-                        <div class="item-val">${data.rankPercentStr}</div>
+                        <div class="item-val">${escapeHtml(data.rankPercentStr)}</div>
                         <div class="item-explain-custom">
                             获取自系统的原始数据，代表排在你前面的人占总人数的比例，<strong>数字越小越厉害！</strong>
                         </div>
@@ -306,7 +310,7 @@
 
                     <div class="info-item-single">
                         <div class="item-label">百分比排名</div>
-                        <div class="item-val purple">${regularPercent}%</div>
+                        <div class="item-val purple">${escapeHtml(regularPercent)}%</div>
                         <div class="item-explain-custom">
                             代表分数低于你的人占总人数的比例。<strong>数字越大越优秀！</strong>
                         </div>
@@ -314,12 +318,12 @@
 
                     <div class="info-item-single">
                         <div class="item-label">英语四级成绩</div>
-                        <div class="item-val">${data.cet4 || 'null'}</div>
+                        <div class="item-val">${escapeHtml(data.cet4 || 'null')}</div>
                     </div>
 
                     <div class="info-item-single">
                         <div class="item-label">英语六级成绩</div>
-                        <div class="item-val">${data.cet6 || 'null'}</div>
+                        <div class="item-val">${escapeHtml(data.cet6 || 'null')}</div>
                     </div>
                 </div>
                 <button class="copy-btn" id="copy-gpa-brief">获取纯文本并手动复制</button>
@@ -345,7 +349,7 @@
                 <div id="gpa-copy-card">
                     <div class="text-box-title">请选择并复制下方文本</div>
                     <div class="text-box-tips">已为您自动选定全文。请直接使用快捷键 [Ctrl + C] 或 [Cmd + C] 完成复制。</div>
-                    <textarea class="copy-textarea" id="gpa-textarea-target" readonly>${briefText}</textarea>
+                    <textarea class="copy-textarea" id="gpa-textarea-target" readonly>${escapeHtml(briefText)}</textarea>
                     <button class="text-box-close" id="close-gpa-textarea">返回详情界面</button>
                 </div>
             `;

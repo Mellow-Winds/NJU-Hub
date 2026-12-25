@@ -28,6 +28,10 @@
         return;
     }
 
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+
     // ── 通过隐藏 iframe 建立 SSO session ──────────────────
 
     /**
@@ -173,7 +177,7 @@
             }
 
         } catch (e) {
-            mini.innerHTML = `<div style="font-size:13px; color:#660874; font-weight:600;">获取失败<br><small style="font-weight:400;opacity:0.6;">${e.message || '未知错误'}</small></div>`;
+            mini.innerHTML = `<div style="font-size:13px; color:#660874; font-weight:600;">获取失败<br><small style="font-weight:400;opacity:0.6;">${escapeHtml(e.message || '未知错误')}</small></div>`;
         }
     }
 
