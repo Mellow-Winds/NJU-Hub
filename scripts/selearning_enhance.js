@@ -115,6 +115,37 @@
         }) || null;
     }
 
+    function findCourseSections(root = document) {
+        const contents = Array.from(root.querySelectorAll?.('.content') || []);
+        const sections = [];
+        const seen = new Set();
+        for (const content of contents) {
+            const heading = content.querySelector?.('h3.sectionname');
+            if (!heading) continue;
+            const nestedHeadings = Array.from(content.querySelectorAll?.('h3.sectionname') || []).filter(el => el !== heading);
+            if (nestedHeadings.length > 0 || seen.has(content)) continue;
+            seen.add(content);
+            sections.push(content);
+        }
+        if (sections.length) return sections;
+        return contents.filter(content => !content.querySelector?.('.content'));
+    }
+
+    function hasCoursewareActivity(root = document) {
+        const candidates = Array.from(root.querySelectorAll?.(
+            'li.activity.resource, li.activity.modtype_resource, li.activity.folder, li.activity.modtype_folder'
+        ) || []);
+        for (const activity of candidates) {
+            const anchor = activity.querySelector?.('a.aalink[href]') || activity.querySelector?.('a[href]');
+            if (!anchor) continue;
+            const rawUrl = getNodeAttribute(anchor, ['href']) || anchor.href;
+            if (sameOriginUrl(rawUrl, location.href, location.origin) && getActivityName(activity, anchor)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     function getActivityName(activity, anchor) {
         const instanceName = activity.querySelector?.('.instancename');
         return stripActivitySuffix(readableText(instanceName || anchor));
@@ -291,37 +322,67 @@
 
     async function discoverCourseware(root = document) {
         const expectedOrigin = location.origin;
-        const section = findCoursewareSection(root);
-        if (!section) throw new Error('当前页面没有找到“课件”章节');
-        const activities = collectActivities(section, expectedOrigin);
-        const files = [];
-        const errors = [];
-        for (const activity of activities) {
-            if (activity.kind === 'resource') {
-                files.push({
-                    kind: 'resource',
-                    name: activity.name,
-                    displayName: activity.name,
-                    downloadName: activity.name,
-                    url: activity.url
-                });
-                continue;
+        const sectionNodes = findCourseSections(root);
+        const seenUrls = new Set();
+        const sections = [];
+        const items = [];
+
+        const pushSection = (rawTitle, activities) => {
+            const title = normalizeText(rawTitle) || '未命名章节';
+            const isCourseware = title.replace(/\s/g, '') === '课件';
+            const groupItems = [];
+            for (const activity of activities) {
+                if (seenUrls.has(activity.url)) continue;
+                seenUrls.add(activity.url);
+                const entry = activity.kind === 'folder'
+                    ? {
+                        kind: 'folder',
+                        name: activity.name,
+                        displayName: activity.name,
+                        sectionTitle: title,
+                        isCourseware,
+                        url: activity.url,
+                        checked: isCourseware,
+                        expanded: false,
+                        loaded: false,
+                        loading: false,
+                        children: [],
+                        error: null
+                    }
+                    : {
+                        kind: 'resource',
+                        name: activity.name,
+                        displayName: activity.name,
+                        downloadName: activity.name,
+                        sectionTitle: title,
+                        isCourseware,
+                        url: activity.url,
+                        checked: isCourseware
+                    };
+                groupItems.push(entry);
+                items.push(entry);
             }
-            try {
-                files.push(...await expandFolder(activity, expectedOrigin));
-            } catch (error) {
-                errors.push({ name: activity.name, error: error?.message || '读取文件夹失败' });
+            if (groupItems.length) {
+                sections.push({ title, isCourseware, items: groupItems });
             }
+        };
+
+        for (const section of sectionNodes) {
+            const heading = section.querySelector?.('h3.sectionname');
+            const activities = collectActivities(section, expectedOrigin);
+            if (activities.length) pushSection(heading?.textContent, activities);
         }
 
-        const deduped = [];
-        const seen = new Set();
-        for (const file of files) {
-            if (seen.has(file.url)) continue;
-            seen.add(file.url);
-            deduped.push(file);
+        if (!items.length) {
+            const fallbackActivities = collectActivities(root, expectedOrigin);
+            if (fallbackActivities.length) pushSection('课程资源', fallbackActivities);
         }
-        return { files: deduped, errors };
+
+        if (!items.length) {
+            throw new Error('当前页面没有找到可下载的资源或文件夹');
+        }
+
+        return { sections, items, files: items, errors: [] };
     }
 
     function triggerBlobDownload(blob, filename) {
@@ -413,72 +474,305 @@
         dialog.mask.querySelector('.selearning-dl-close').focus();
     }
 
-    function renderDownloadList(dialog, files, discoveryErrors) {
+    function renderDownloadList(dialog, discovery) {
+        const sections = discovery.sections || [];
+        const allItems = discovery.items || [];
+        const expectedOrigin = location.origin;
+        let query = '';
+
         dialog.mask.innerHTML = `<div class="lms-panel">
-            <div class="lms-header"><h3>课件下载 (${files.length})</h3><button type="button" class="lms-close selearning-dl-close" aria-label="关闭">×</button></div>
+            <div class="lms-header"><h3>课件下载 (${allItems.length})</h3><button type="button" class="lms-close selearning-dl-close" aria-label="关闭">×</button></div>
+            <div style="padding:10px 18px;border-bottom:1px solid rgba(0,0,0,0.06);background:rgba(255,255,255,0.45);flex-shrink:0;">
+                <input type="search" class="selearning-dl-search" placeholder="筛选章节或课件名称..." aria-label="筛选章节或课件名称" style="width:100%;box-sizing:border-box;padding:8px 12px;border:1px solid rgba(0,0,0,0.14);border-radius:10px;font-size:13px;outline:none;background:#fff;">
+            </div>
             <div class="lms-list-container lms-scrollable" data-file-list></div>
             <div class="lms-footer">
                 <div style="display:flex;gap:10px"><button type="button" class="lms-btn selearning-dl-all">全选</button><button type="button" class="lms-btn selearning-dl-invert">反选</button></div>
                 <button type="button" class="lms-btn lms-btn-prime selearning-dl-submit" disabled>下载所选</button>
             </div>
         </div>`;
+
         const list = dialog.mask.querySelector('[data-file-list]');
         const submit = dialog.mask.querySelector('.selearning-dl-submit');
+        const searchInput = dialog.mask.querySelector('.selearning-dl-search');
 
-        if (discoveryErrors.length) {
-            const notice = document.createElement('div');
-            notice.className = 'lms-download-error';
-            notice.textContent = discoveryErrors.map(item => `${item.name}：${item.error}`).join('；');
-            list.appendChild(notice);
-        }
+        const matchesQuery = (text) => !query || normalizeText(text).toLowerCase().includes(query);
 
-        const update = () => {
-            dialog.mask.querySelectorAll('.lms-dl-item').forEach(row => {
-                row.classList.toggle('selected', row.querySelector('.selearning-file-select').checked);
-            });
-            submit.disabled = !dialog.mask.querySelectorAll('.selearning-file-select:checked').length;
+        const countSelected = () => {
+            let count = 0;
+            for (const item of allItems) {
+                if (item.kind === 'resource') {
+                    if (item.checked) count++;
+                } else if (item.kind === 'folder') {
+                    if (item.loaded) {
+                        count += item.children.filter(c => c.checked).length;
+                    } else if (item.checked) {
+                        count++;
+                    }
+                }
+            }
+            return count;
         };
 
-        files.forEach(file => {
-            const row = document.createElement('div');
-            row.className = 'lms-dl-item';
-            const input = document.createElement('input');
-            input.type = 'checkbox';
-            input.className = 'lms-ios-checkbox selearning-file-select';
-            input.checked = files.length === 1;
-            input.setAttribute('aria-label', file.displayName);
-            input.file = file;
-            const tag = document.createElement('span');
-            tag.className = `lms-file-tag tag-${/^(pdf|doc|ppt|xls)/.exec(fileExtension(file.name))?.[1] || 'file'}`;
-            tag.textContent = fileExtension(file.name);
-            const name = document.createElement('span');
-            name.className = 'lms-dl-name';
-            name.textContent = file.displayName;
-            row.title = file.displayName;
-            row.append(input, tag, name);
-            row.onclick = event => {
-                if (event.target !== input) input.checked = !input.checked;
-                update();
-            };
-            input.onchange = update;
-            list.appendChild(row);
+        const updateSubmitState = () => {
+            const count = countSelected();
+            submit.disabled = count === 0;
+            submit.textContent = count > 0 ? `下载所选 (${count})` : '下载所选';
+        };
+
+        const getVisibleSelectableItems = () => {
+            const visible = [];
+            for (const section of sections) {
+                const sectionMatches = matchesQuery(section.title);
+                for (const item of section.items) {
+                    const itemMatches = sectionMatches || matchesQuery(item.name);
+                    if (item.kind === 'resource') {
+                        if (itemMatches) visible.push(item);
+                    } else if (item.kind === 'folder') {
+                        const matchedChildren = item.loaded
+                            ? item.children.filter(c => itemMatches || matchesQuery(c.name) || matchesQuery(c.displayName))
+                            : [];
+                        if (itemMatches || matchedChildren.length) {
+                            visible.push({ folder: item, children: item.loaded ? (itemMatches ? item.children : matchedChildren) : null });
+                        }
+                    }
+                }
+            }
+            return visible;
+        };
+
+        const expandFolderLazy = async (folder) => {
+            if (folder.loading || folder.loaded) {
+                folder.expanded = !folder.expanded;
+                renderList();
+                return;
+            }
+            folder.expanded = true;
+            folder.loading = true;
+            folder.error = null;
+            renderList();
+            try {
+                const children = await expandFolder(folder, expectedOrigin);
+                folder.children = children.map(child => ({ ...child, checked: folder.checked }));
+                folder.loaded = true;
+            } catch (error) {
+                folder.error = error?.message || '读取文件夹失败';
+            } finally {
+                folder.loading = false;
+                if (!dialog.closed) renderList();
+            }
+        };
+
+        const renderList = () => {
+            list.innerHTML = '';
+            let renderedCount = 0;
+
+            sections.forEach(section => {
+                const sectionMatches = matchesQuery(section.title);
+                const visibleEntries = [];
+
+                section.items.forEach(item => {
+                    const itemMatches = sectionMatches || matchesQuery(item.name);
+                    if (item.kind === 'resource') {
+                        if (itemMatches) visibleEntries.push({ item, children: null });
+                    } else {
+                        const matchedChildren = item.loaded
+                            ? item.children.filter(c => itemMatches || matchesQuery(c.name) || matchesQuery(c.displayName))
+                            : [];
+                        if (itemMatches || matchedChildren.length) {
+                            visibleEntries.push({
+                                item,
+                                children: item.loaded ? (itemMatches ? item.children : matchedChildren) : null,
+                                forceShowChildren: !itemMatches && matchedChildren.length > 0
+                            });
+                        }
+                    }
+                });
+
+                if (!visibleEntries.length) return;
+                renderedCount += visibleEntries.length;
+
+                const sectionHeader = document.createElement('div');
+                sectionHeader.style.cssText = 'padding:8px 20px;font-size:12px;font-weight:700;color:#555;background:rgba(0,0,0,0.035);border-bottom:1px solid rgba(0,0,0,0.05);display:flex;justify-content:space-between;align-items:center;';
+                const titleSpan = document.createElement('span');
+                titleSpan.textContent = section.title;
+                const countSpan = document.createElement('span');
+                countSpan.style.cssText = 'font-weight:500;color:#888;';
+                countSpan.textContent = section.isCourseware ? `默认勾选 · ${visibleEntries.length} 项` : `${visibleEntries.length} 项`;
+                sectionHeader.append(titleSpan, countSpan);
+                list.appendChild(sectionHeader);
+
+                visibleEntries.forEach(({ item, children, forceShowChildren }) => {
+                    const row = document.createElement('div');
+                    row.className = 'lms-dl-item' + (item.checked ? ' selected' : '');
+                    const input = document.createElement('input');
+                    input.type = 'checkbox';
+                    input.className = 'lms-ios-checkbox selearning-file-select';
+                    input.checked = item.checked;
+                    input.setAttribute('aria-label', item.displayName);
+
+                    const tag = document.createElement('span');
+                    if (item.kind === 'folder') {
+                        tag.className = 'lms-file-tag tag-code';
+                        tag.textContent = 'DIR';
+                    } else {
+                        const ext = fileExtension(item.name);
+                        tag.className = `lms-file-tag tag-${/^(pdf|doc|ppt|xls)/.exec(ext)?.[1] || 'file'}`;
+                        tag.textContent = ext;
+                    }
+
+                    const name = document.createElement('span');
+                    name.className = 'lms-dl-name';
+                    name.textContent = item.displayName;
+                    row.title = item.displayName;
+
+                    row.append(input, tag, name);
+
+                    if (item.kind === 'folder') {
+                        const toggleBtn = document.createElement('button');
+                        toggleBtn.type = 'button';
+                        toggleBtn.className = 'lms-btn';
+                        toggleBtn.style.cssText = 'height:24px;padding:0 8px;font-size:11px;margin-left:8px;flex-shrink:0;';
+                        toggleBtn.textContent = item.loading ? '读取中' : (item.expanded ? '收起' : (item.loaded ? `展开(${item.children.length})` : '展开'));
+                        toggleBtn.disabled = item.loading;
+                        toggleBtn.onclick = event => {
+                            event.stopPropagation();
+                            expandFolderLazy(item);
+                        };
+                        row.appendChild(toggleBtn);
+                    }
+
+                    const applyToggle = (checked) => {
+                        item.checked = checked;
+                        if (item.kind === 'folder' && item.loaded) {
+                            item.children.forEach(child => { child.checked = checked; });
+                        }
+                        renderList();
+                    };
+
+                    row.onclick = event => {
+                        if (event.target === input) return;
+                        applyToggle(!item.checked);
+                    };
+                    input.onchange = () => applyToggle(input.checked);
+                    list.appendChild(row);
+
+                    if (item.kind === 'folder' && (item.expanded || forceShowChildren)) {
+                        if (item.loading) {
+                            const statusRow = document.createElement('div');
+                            statusRow.style.cssText = 'padding:8px 24px 8px 72px;font-size:12px;color:#666;border-bottom:1px solid rgba(0,0,0,0.03);';
+                            statusRow.textContent = '正在展开文件夹...';
+                            list.appendChild(statusRow);
+                        } else if (item.error) {
+                            const errRow = document.createElement('div');
+                            errRow.className = 'lms-download-error';
+                            errRow.style.cssText = 'margin:6px 18px 6px 56px;font-size:12px;';
+                            errRow.textContent = item.error;
+                            list.appendChild(errRow);
+                        } else if (children && children.length) {
+                            children.forEach(child => {
+                                const childRow = document.createElement('div');
+                                childRow.className = 'lms-dl-item' + (child.checked ? ' selected' : '');
+                                childRow.style.paddingLeft = '84px';
+                                const childInput = document.createElement('input');
+                                childInput.type = 'checkbox';
+                                childInput.className = 'lms-ios-checkbox selearning-file-select';
+                                childInput.style.left = '44px';
+                                childInput.checked = child.checked;
+                                childInput.setAttribute('aria-label', child.displayName);
+
+                                const childTag = document.createElement('span');
+                                const childExt = fileExtension(child.name);
+                                childTag.className = `lms-file-tag tag-${/^(pdf|doc|ppt|xls)/.exec(childExt)?.[1] || 'file'}`;
+                                childTag.textContent = childExt;
+
+                                const childName = document.createElement('span');
+                                childName.className = 'lms-dl-name';
+                                childName.textContent = child.name;
+                                childRow.title = child.displayName;
+
+                                const toggleChild = (checked) => {
+                                    child.checked = checked;
+                                    item.checked = item.children.length > 0 && item.children.every(c => c.checked);
+                                    renderList();
+                                };
+
+                                childRow.append(childInput, childTag, childName);
+                                childRow.onclick = event => {
+                                    if (event.target === childInput) return;
+                                    toggleChild(!child.checked);
+                                };
+                                childInput.onchange = () => toggleChild(childInput.checked);
+                                list.appendChild(childRow);
+                            });
+                        }
+                    }
+                });
+            });
+
+            if (!renderedCount) {
+                const empty = document.createElement('div');
+                empty.style.cssText = 'padding:24px;text-align:center;color:#777;font-size:13px;';
+                empty.textContent = query ? '没有匹配的资源或文件夹。' : '当前页面暂无可下载文件。';
+                list.appendChild(empty);
+            }
+
+            updateSubmitState();
+        };
+
+        searchInput.addEventListener('input', () => {
+            query = normalizeText(searchInput.value).toLowerCase();
+            renderList();
         });
 
-        if (!files.length) {
-            list.textContent = '当前“课件”章节暂无可下载文件。';
-            list.style.padding = '24px';
-        }
         dialog.mask.querySelector('.selearning-dl-close').onclick = dialog.close;
         dialog.mask.querySelector('.selearning-dl-all').onclick = () => {
-            dialog.mask.querySelectorAll('.selearning-file-select').forEach(input => { input.checked = true; });
-            update();
+            getVisibleSelectableItems().forEach(entry => {
+                if (entry.folder) {
+                    if (entry.children) {
+                        entry.children.forEach(c => { c.checked = true; });
+                        entry.folder.checked = entry.folder.children.every(c => c.checked);
+                    } else {
+                        entry.folder.checked = true;
+                    }
+                } else {
+                    entry.checked = true;
+                }
+            });
+            renderList();
         };
         dialog.mask.querySelector('.selearning-dl-invert').onclick = () => {
-            dialog.mask.querySelectorAll('.selearning-file-select').forEach(input => { input.checked = !input.checked; });
-            update();
+            getVisibleSelectableItems().forEach(entry => {
+                if (entry.folder) {
+                    if (entry.children) {
+                        entry.children.forEach(c => { c.checked = !c.checked; });
+                        entry.folder.checked = entry.folder.children.length > 0 && entry.folder.children.every(c => c.checked);
+                    } else {
+                        entry.folder.checked = !entry.folder.checked;
+                    }
+                } else {
+                    entry.checked = !entry.checked;
+                }
+            });
+            renderList();
         };
-        submit.onclick = () => runDownloadQueue(dialog, Array.from(dialog.mask.querySelectorAll('.selearning-file-select:checked'), input => input.file));
-        update();
+        submit.onclick = () => {
+            const selectedTargets = [];
+            for (const item of allItems) {
+                if (item.kind === 'resource' && item.checked) {
+                    selectedTargets.push(item);
+                } else if (item.kind === 'folder') {
+                    if (item.loaded) {
+                        item.children.filter(c => c.checked).forEach(c => selectedTargets.push(c));
+                    } else if (item.checked) {
+                        selectedTargets.push(item);
+                    }
+                }
+            }
+            runDownloadQueue(dialog, selectedTargets);
+        };
+
+        renderList();
         dialog.mask.querySelector('.selearning-dl-close').focus();
     }
 
@@ -531,10 +825,39 @@
         renderDownloadProgress(dialog, selected.length);
         const results = [];
         const expectedOrigin = location.origin;
-        for (const file of selected) {
+
+        // 懒展开尚未读取的已勾选文件夹
+        const queue = [];
+        for (const target of selected) {
+            if (target.kind === 'folder' && !target.loaded) {
+                const current = dialog.mask.querySelector('[data-progress-current]');
+                if (current) current.textContent = `正在展开文件夹：${target.displayName}`;
+                try {
+                    const expanded = await expandFolder(target, expectedOrigin);
+                    target.children = expanded.map(child => ({ ...child, checked: true }));
+                    target.loaded = true;
+                    queue.push(...expanded);
+                } catch (error) {
+                    results.push({ file: target, ok: false, error: error?.message || '读取文件夹失败' });
+                }
+            } else {
+                queue.push(target);
+            }
+        }
+
+        const dedupedQueue = [];
+        const seenUrls = new Set();
+        for (const file of queue) {
+            if (seenUrls.has(file.url)) continue;
+            seenUrls.add(file.url);
+            dedupedQueue.push(file);
+        }
+
+        const total = results.length + dedupedQueue.length;
+        for (const file of dedupedQueue) {
             const count = dialog.mask.querySelector('[data-progress-count]');
             const current = dialog.mask.querySelector('[data-progress-current]');
-            if (count) count.textContent = `已处理 ${results.length} / ${selected.length}`;
+            if (count) count.textContent = `已处理 ${results.length} / ${total}`;
             if (current) current.textContent = `当前文件：${file.displayName}`;
             try {
                 const resolved = await resolveFileBlob(file, expectedOrigin);
@@ -543,7 +866,7 @@
             } catch (error) {
                 results.push({ file, ok: false, error: error?.message || '下载失败' });
             }
-            if (count) count.textContent = `已处理 ${results.length} / ${selected.length}`;
+            if (count) count.textContent = `已处理 ${results.length} / ${total}`;
             await new Promise(resolve => setTimeout(resolve, 180));
         }
         dialog.running = false;
@@ -552,10 +875,8 @@
 
     function ensureDownloadBall() {
         syncDrawerState();
-        if (!isCoursePage()) return;
-        const section = findCoursewareSection(document);
         let ball = document.getElementById('selearning-dl-ball');
-        if (!section) {
+        if (!isCoursePage() || !hasCoursewareActivity(document)) {
             if (ball) ball.style.display = 'none';
             return;
         }
@@ -580,13 +901,7 @@
         discoverCourseware()
             .then(result => {
                 if (dialog.closed) return;
-                if (!result.files.length) {
-                    const detail = result.errors.length
-                        ? result.errors.map(item => `${item.name}：${item.error}`).join('；')
-                        : '当前“课件”章节暂无可下载文件';
-                    throw new Error(detail);
-                }
-                renderDownloadList(dialog, result.files, result.errors);
+                renderDownloadList(dialog, result);
             })
             .catch(error => {
                 if (!dialog.closed) renderDiscoveryError(dialog, error);

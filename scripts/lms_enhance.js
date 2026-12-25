@@ -372,7 +372,7 @@
             injectStyles();
             updateThemeVariables(themeColor);
 
-            this.renderDownloadBall();
+            this.syncDownloadBall();
             this.installDomHooks();
             this.startMonitor();
         },
@@ -380,13 +380,23 @@
         DL_ICON: '<svg width="48" height="48" viewBox="0 0 24 24" style="display:block"><path fill="currentColor" d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>',
 
         renderDownloadBall() {
-            if (!location.pathname.includes('/course/')) return;
+            if (!location.pathname.includes('/course/') || document.getElementById('lms-dl-ball-cont')) return;
             const container = document.createElement('div');
             container.id = 'lms-dl-ball-cont';
             container.className = 'lms-ball-cont-fixed';
             container.innerHTML = `<div class="lms-circle-ball lms-ball-green" id="ball-dl">${this.DL_ICON}</div>`;
             container.onclick = () => this.fetchResources();
             document.body.appendChild(container);
+        },
+
+        syncDownloadBall() {
+            const onCoursePage = location.pathname.includes('/course/');
+            const existing = document.getElementById('lms-dl-ball-cont');
+            if (onCoursePage && !existing) {
+                this.renderDownloadBall();
+            } else if (!onCoursePage && existing) {
+                existing.remove();
+            }
         },
         async tryLegacyDownload(file, signal) {
             // The legacy blob endpoint can return a cached PDF unrelated to the
@@ -992,7 +1002,11 @@
         },
 
         startMonitor() {
+            const syncRoute = () => this.syncDownloadBall();
+            window.addEventListener('hashchange', syncRoute);
+            window.addEventListener('popstate', syncRoute);
             setInterval(() => {
+                this.syncDownloadBall();
                 const v = document.querySelector('video');
                 if (v && Config.video.removeRestrictions) { v.controls = true; v.oncontextmenu = null; }
             }, 2000);

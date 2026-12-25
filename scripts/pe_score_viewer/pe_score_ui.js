@@ -251,6 +251,70 @@
             .pe-text-box-close { width: 100%; padding: 14px; background: #333; color: #fff; border: none; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; text-align: center; }
             .pe-text-box-close:hover { background: #111; }
 
+            /* 顶部工具栏与期次切换 */
+            .pe-modal-toolbar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                margin-bottom: 18px;
+                padding-right: 40px;
+                flex-wrap: wrap;
+            }
+            .pe-period-select {
+                padding: 8px 12px;
+                border-radius: 10px;
+                border: 1px solid rgba(102, 8, 116, 0.25);
+                background: #fff;
+                color: #222;
+                font-size: 14px;
+                font-weight: 600;
+                cursor: pointer;
+                outline: none;
+            }
+            .pe-refresh-btn {
+                padding: 7px 14px;
+                border-radius: 10px;
+                border: 1px solid rgba(102, 8, 116, 0.25);
+                background: rgba(102, 8, 116, 0.08);
+                color: ${NJU_PURPLE};
+                font-size: 13px;
+                font-weight: 700;
+                cursor: pointer;
+                transition: background 0.2s, opacity 0.2s;
+            }
+            .pe-refresh-btn:hover { background: rgba(102, 8, 116, 0.14); }
+            .pe-refresh-btn:disabled { opacity: 0.6; cursor: default; }
+
+            /* 运动处方 */
+            .pe-rx-card {
+                background: rgba(102, 8, 116, 0.04);
+                border: 1px solid rgba(102, 8, 116, 0.12);
+                border-radius: 16px;
+                padding: 16px 20px;
+                margin-bottom: 12px;
+                box-sizing: border-box;
+            }
+            .pe-rx-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: baseline;
+                gap: 10px;
+                margin-bottom: 8px;
+                flex-wrap: wrap;
+            }
+            .pe-rx-title { font-size: 15px; font-weight: 700; color: ${NJU_PURPLE}; }
+            .pe-rx-meta { font-size: 13px; color: rgba(0,0,0,0.55); font-weight: 600; }
+            .pe-rx-item {
+                padding: 8px 0;
+                border-top: 0.5px dashed rgba(102, 8, 116, 0.15);
+                font-size: 13px;
+                line-height: 1.5;
+                color: #333;
+            }
+            .pe-rx-item-name { font-weight: 700; color: #111; }
+            .pe-rx-item-dosage { color: ${NJU_PURPLE}; font-weight: 600; margin-top: 2px; }
+
             /* 错误提示 */
             .pe-error-box {
                 text-align: center;
@@ -274,6 +338,47 @@
         return `${y}年${m}月${d}日 ${h}:${min}`;
     }
 
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    async function copyTextWithFallback(text, buttonEl, onFallback) {
+        const originalText = buttonEl ? buttonEl.textContent : '';
+        if (window.isSecureContext && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            try {
+                await navigator.clipboard.writeText(text);
+                if (buttonEl) {
+                    buttonEl.textContent = '已复制 ✓';
+                    buttonEl.disabled = true;
+                    setTimeout(() => {
+                        buttonEl.textContent = originalText;
+                        buttonEl.disabled = false;
+                    }, 1800);
+                }
+                return true;
+            } catch (_) {
+                // Fall back to manual textarea overlay below.
+            }
+        }
+        onFallback(text);
+        return false;
+    }
+
+    function normalizePftRecords(pftData) {
+        if (pftData && Array.isArray(pftData.records) && pftData.records.length > 0) {
+            return pftData.records;
+        }
+        if (pftData && !pftData.error) {
+            return [pftData];
+        }
+        return [];
+    }
+
     function gradeClass(grade) {
         if (!grade) return '';
         if (grade.includes('不及格') || grade.includes('不合格')) return 'pe-grade-fail';
@@ -281,193 +386,313 @@
         return '';
     }
 
+    function openCopyFallback(briefText) {
+        if (document.getElementById('pe-copy-overlay')) return;
+        const copyOverlay = document.createElement('div');
+        copyOverlay.id = 'pe-copy-overlay';
+        copyOverlay.innerHTML = `
+            <div id="pe-copy-card">
+                <div class="pe-text-box-title">请选择并复制下方文本</div>
+                <div class="pe-text-box-tips">已为您自动选定全文。请直接使用快捷键 [Ctrl + C] 或 [Cmd + C] 完成复制。</div>
+                <textarea class="pe-copy-textarea" id="pe-textarea-target" readonly>${escapeHtml(briefText)}</textarea>
+                <button class="pe-text-box-close" id="close-pe-textarea">返回详情界面</button>
+            </div>
+        `;
+        document.body.appendChild(copyOverlay);
+
+        const textarea = document.getElementById('pe-textarea-target');
+        textarea.value = briefText;
+        textarea.focus();
+        textarea.select();
+
+        const closeCopyOverlay = () => { copyOverlay.remove(); };
+        document.getElementById('close-pe-textarea').addEventListener('click', closeCopyOverlay);
+        copyOverlay.addEventListener('click', (e) => { if (e.target === copyOverlay) closeCopyOverlay(); });
+    }
+
     // ── 大弹窗 ────────────────────────────────────────────
 
-    function showModal(pftData, ptmData) {
+    function showModal(pftData, ptmData, options = {}) {
         if (document.getElementById('pe-modal-overlay')) return;
 
         const overlay = document.createElement('div');
         overlay.id = 'pe-modal-overlay';
-        const currentTimeString = getFormattedDate();
 
-        // 用户信息
-        const name = pftData?.name || ptmData?.name || '未知';
-        const uid = pftData?.uid || ptmData?.uid || '未知';
-
-        // ── 体测区 HTML ──
-        let pftHtml = '';
-        if (pftData && !pftData.error) {
-            // 单项卡片
-            let itemsHtml = '';
-            for (const item of pftData.items) {
-                const gClass = gradeClass(item.grade);
-                const detailText = item.points ? `得分 ${item.points}${item.grade ? ' · ' + item.grade : ''}` : (item.grade || '');
-                itemsHtml += `
-                    <div class="pe-item-card">
-                        <div class="pe-item-name">${item.name}</div>
-                        <div class="pe-item-score ${gClass}">${item.score || '—'}</div>
-                        <div class="pe-item-detail ${gClass}">${detailText}</div>
-                    </div>
-                `;
-            }
-
-            // 基础数据卡片
-            const basicItems = [
-                { name: 'BMI', value: pftData.bmi },
-                { name: '身高(cm)', value: pftData.height },
-                { name: '体重(kg)', value: pftData.weight },
-                { name: '加分', value: pftData.bonus }
-            ];
-            let basicHtml = '';
-            for (const b of basicItems) {
-                if (b.value) {
-                    basicHtml += `
-                        <div class="pe-item-card">
-                            <div class="pe-item-name">${b.name}</div>
-                            <div class="pe-item-score">${b.value}</div>
-                        </div>
-                    `;
-                }
-            }
-
-            // 视力数据
-            let visionHtml = '';
-            if (pftData.visionItems && pftData.visionItems.length > 0) {
-                let visionCards = '';
-                for (const v of pftData.visionItems) {
-                    visionCards += `
-                        <div class="pe-item-card">
-                            <div class="pe-item-name">${v.name}</div>
-                            <div class="pe-item-score" style="font-size:18px;">${v.value}</div>
-                        </div>
-                    `;
-                }
-                visionHtml = `
-                    <div class="pe-section-title">视力数据</div>
-                    <div class="pe-item-grid">${visionCards}</div>
-                `;
-            }
-
-            pftHtml = `
-                <div class="pe-section-title">体测成绩 · ${pftData.period}</div>
-                <div class="pe-total-box">
-                    <div class="pe-total-label">体测总分</div>
-                    <div class="pe-total-value">${pftData.totalScore || '—'}</div>
-                </div>
-                <div class="pe-item-grid">${itemsHtml}</div>
-                <div class="pe-item-grid">${basicHtml}</div>
-                ${visionHtml}
-            `;
-        } else if (pftData && pftData.error) {
-            pftHtml = `
-                <div class="pe-section-title">体测成绩</div>
-                <div class="pe-error-box">${pftData.error}</div>
-            `;
-        }
-
-        // ── 教学区 HTML ──
-        let ptmHtml = '';
-        if (ptmData && ptmData.courses && ptmData.courses.length > 0) {
-            let courseCards = '';
-            for (const c of ptmData.courses) {
-                const scoreKeys = ['专项', '素质', '平时', '阳光跑', '总成绩'];
-                let pills = '';
-                for (const key of scoreKeys) {
-                    if (c.scores[key]) {
-                        const isTotal = key === '总成绩';
-                        pills += `
-                            <div class="pe-score-pill ${isTotal ? 'total' : ''}">
-                                <div class="pe-score-pill-name">${key}</div>
-                                <div class="pe-score-pill-val">${c.scores[key]}</div>
-                            </div>
-                        `;
-                    }
-                }
-                // 其他非标准项
-                for (const [k, v] of Object.entries(c.scores)) {
-                    if (!scoreKeys.includes(k)) {
-                        pills += `
-                            <div class="pe-score-pill">
-                                <div class="pe-score-pill-name">${k}</div>
-                                <div class="pe-score-pill-val">${v}</div>
-                            </div>
-                        `;
-                    }
-                }
-                courseCards += `
-                    <div class="pe-course-card">
-                        <div class="pe-course-header">
-                            <span class="pe-course-name">${c.courseName}</span>
-                            <span class="pe-course-term">${c.termName}</span>
-                        </div>
-                        <div class="pe-course-meta">${c.schedule}${c.teacher ? ' | ' + c.teacher : ''}</div>
-                        <div class="pe-score-row">${pills}</div>
-                    </div>
-                `;
-            }
-            ptmHtml = `
-                <div class="pe-section-title">教学成绩</div>
-                ${courseCards}
-            `;
-        } else if (ptmData && (!ptmData.courses || ptmData.courses.length === 0)) {
-            ptmHtml = `
-                <div class="pe-section-title">教学成绩</div>
-                <div class="pe-error-box">暂无教学成绩数据</div>
-            `;
-        }
-
-        overlay.innerHTML = `
-            <div id="pe-maxi-card">
-                <div class="pe-modal-close" id="close-pe-modal">✕</div>
-                <div class="pe-time-stamp">截至 ${currentTimeString}</div>
-
-                <div class="pe-user-profile-box">
-                    <div>姓名：<span>${name}</span></div>
-                    <div>学号：<span>${uid}</span></div>
-                </div>
-
-                ${pftHtml}
-                ${ptmHtml}
-
-                <button class="pe-copy-btn" id="copy-pe-brief">获取纯文本并手动复制</button>
-            </div>
-        `;
-
-        document.body.appendChild(overlay);
-
-        // 关闭弹窗
-        const closeModal = () => {
-            overlay.remove();
-            const mini = document.getElementById('pe-mini-card');
-            if (mini) mini.style.display = 'flex';
+        const modalState = {
+            pftData,
+            ptmData,
+            selectedIndex: 0,
+            refreshing: false,
+            updatedAt: getFormattedDate()
         };
-        document.getElementById('close-pe-modal').addEventListener('click', closeModal);
-        overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
 
-        // 复制功能
-        document.getElementById('copy-pe-brief').addEventListener('click', () => {
-            const briefText = buildCopyText(pftData, ptmData, name, uid, currentTimeString);
+        const renderModalContent = () => {
+            const records = normalizePftRecords(modalState.pftData);
+            if (modalState.selectedIndex >= records.length) modalState.selectedIndex = 0;
+            const activeRecord = records[modalState.selectedIndex] || null;
+            const currentPtm = modalState.ptmData;
+            const name = activeRecord?.name || modalState.pftData?.name || currentPtm?.name || '未知';
+            const uid = activeRecord?.uid || modalState.pftData?.uid || currentPtm?.uid || '未知';
+            const currentTimeString = modalState.updatedAt;
 
-            const copyOverlay = document.createElement('div');
-            copyOverlay.id = 'pe-copy-overlay';
-            copyOverlay.innerHTML = `
-                <div id="pe-copy-card">
-                    <div class="pe-text-box-title">请选择并复制下方文本</div>
-                    <div class="pe-text-box-tips">已为您自动选定全文。请直接使用快捷键 [Ctrl + C] 或 [Cmd + C] 完成复制。</div>
-                    <textarea class="pe-copy-textarea" id="pe-textarea-target" readonly>${briefText}</textarea>
-                    <button class="pe-text-box-close" id="close-pe-textarea">返回详情界面</button>
+            // 期次切换器 HTML
+            let periodSwitchHtml = '';
+            if (records.length > 1) {
+                const opts = records.map((rec, idx) => {
+                    const label = rec.period || `记录 ${idx + 1}`;
+                    return `<option value="${idx}" ${idx === modalState.selectedIndex ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+                }).join('');
+                periodSwitchHtml = `<select class="pe-period-select" id="pe-period-select" aria-label="切换体测期次">${opts}</select>`;
+            }
+
+            // ── 体测区 HTML ──
+            let pftHtml = '';
+            if (activeRecord && !modalState.pftData?.error) {
+                let itemsHtml = '';
+                for (const item of (activeRecord.items || [])) {
+                    const gClass = gradeClass(item.grade);
+                    const detailText = item.points ? `得分 ${item.points}${item.grade ? ' · ' + item.grade : ''}` : (item.grade || '');
+                    itemsHtml += `
+                        <div class="pe-item-card">
+                            <div class="pe-item-name">${escapeHtml(item.name)}</div>
+                            <div class="pe-item-score ${gClass}">${escapeHtml(item.score || '—')}</div>
+                            <div class="pe-item-detail ${gClass}">${escapeHtml(detailText)}</div>
+                        </div>
+                    `;
+                }
+
+                const basicItems = [
+                    { name: 'BMI', value: activeRecord.bmi },
+                    { name: '身高(cm)', value: activeRecord.height },
+                    { name: '体重(kg)', value: activeRecord.weight },
+                    { name: '加分', value: activeRecord.bonus }
+                ];
+                let basicHtml = '';
+                for (const b of basicItems) {
+                    if (b.value) {
+                        basicHtml += `
+                            <div class="pe-item-card">
+                                <div class="pe-item-name">${escapeHtml(b.name)}</div>
+                                <div class="pe-item-score">${escapeHtml(b.value)}</div>
+                            </div>
+                        `;
+                    }
+                }
+
+                let visionHtml = '';
+                if (activeRecord.visionItems && activeRecord.visionItems.length > 0) {
+                    let visionCards = '';
+                    for (const v of activeRecord.visionItems) {
+                        visionCards += `
+                            <div class="pe-item-card">
+                                <div class="pe-item-name">${escapeHtml(v.name)}</div>
+                                <div class="pe-item-score" style="font-size:18px;">${escapeHtml(v.value)}</div>
+                            </div>
+                        `;
+                    }
+                    visionHtml = `
+                        <div class="pe-section-title">视力数据</div>
+                        <div class="pe-item-grid">${visionCards}</div>
+                    `;
+                }
+
+                let rxHtml = '';
+                if (activeRecord.prescriptions && activeRecord.prescriptions.length > 0) {
+                    const rxCards = activeRecord.prescriptions.map(rx => {
+                        const metaParts = [];
+                        if (rx.score) metaParts.push(`成绩：${rx.score}`);
+                        if (rx.grade) metaParts.push(`等级：${rx.grade}`);
+                        const rxRows = (rx.items || []).map(it => `
+                            <div class="pe-rx-item">
+                                ${it.name ? `<div class="pe-rx-item-name">${escapeHtml(it.name)}</div>` : ''}
+                                ${it.desc ? `<div>${escapeHtml(it.desc)}</div>` : ''}
+                                ${it.dosage ? `<div class="pe-rx-item-dosage">${escapeHtml(it.dosage)}</div>` : ''}
+                            </div>
+                        `).join('');
+                        return `
+                            <div class="pe-rx-card">
+                                <div class="pe-rx-header">
+                                    <span class="pe-rx-title">${escapeHtml(rx.itemName || '运动处方')}</span>
+                                    ${metaParts.length ? `<span class="pe-rx-meta ${gradeClass(rx.grade)}">${escapeHtml(metaParts.join(' · '))}</span>` : ''}
+                                </div>
+                                ${rxRows}
+                            </div>
+                        `;
+                    }).join('');
+                    rxHtml = `
+                        <div class="pe-section-title">运动处方</div>
+                        ${rxCards}
+                    `;
+                }
+
+                pftHtml = `
+                    <div class="pe-section-title">体测成绩${activeRecord.period ? ' · ' + escapeHtml(activeRecord.period) : ''}</div>
+                    <div class="pe-total-box">
+                        <div class="pe-total-label">体测总分</div>
+                        <div class="pe-total-value">${escapeHtml(activeRecord.totalScore || '—')}</div>
+                    </div>
+                    <div class="pe-item-grid">${itemsHtml}</div>
+                    <div class="pe-item-grid">${basicHtml}</div>
+                    ${visionHtml}
+                    ${rxHtml}
+                `;
+            } else if (modalState.pftData && modalState.pftData.error) {
+                pftHtml = `
+                    <div class="pe-section-title">体测成绩</div>
+                    <div class="pe-error-box">${escapeHtml(modalState.pftData.error)}</div>
+                `;
+            }
+
+            // ── 教学区 HTML ──
+            let ptmHtml = '';
+            if (currentPtm && currentPtm.courses && currentPtm.courses.length > 0) {
+                let courseCards = '';
+                for (const c of currentPtm.courses) {
+                    const scoreKeys = ['专项', '素质', '平时', '阳光跑', '总成绩'];
+                    let pills = '';
+                    for (const key of scoreKeys) {
+                        if (c.scores[key]) {
+                            const isTotal = key === '总成绩';
+                            pills += `
+                                <div class="pe-score-pill ${isTotal ? 'total' : ''}">
+                                    <div class="pe-score-pill-name">${escapeHtml(key)}</div>
+                                    <div class="pe-score-pill-val">${escapeHtml(c.scores[key])}</div>
+                                </div>
+                            `;
+                        }
+                    }
+                    for (const [k, v] of Object.entries(c.scores)) {
+                        if (!scoreKeys.includes(k)) {
+                            pills += `
+                                <div class="pe-score-pill">
+                                    <div class="pe-score-pill-name">${escapeHtml(k)}</div>
+                                    <div class="pe-score-pill-val">${escapeHtml(v)}</div>
+                                </div>
+                            `;
+                        }
+                    }
+                    courseCards += `
+                        <div class="pe-course-card">
+                            <div class="pe-course-header">
+                                <span class="pe-course-name">${escapeHtml(c.courseName)}</span>
+                                <span class="pe-course-term">${escapeHtml(c.termName)}</span>
+                            </div>
+                            <div class="pe-course-meta">${escapeHtml(c.schedule)}${c.teacher ? ' | ' + escapeHtml(c.teacher) : ''}</div>
+                            <div class="pe-score-row">${pills}</div>
+                        </div>
+                    `;
+                }
+                ptmHtml = `
+                    <div class="pe-section-title">教学成绩</div>
+                    ${courseCards}
+                `;
+            } else if (currentPtm && currentPtm.error) {
+                ptmHtml = `
+                    <div class="pe-section-title">教学成绩</div>
+                    <div class="pe-error-box">${escapeHtml(currentPtm.error)}</div>
+                `;
+            } else if (currentPtm && (!currentPtm.courses || currentPtm.courses.length === 0)) {
+                ptmHtml = `
+                    <div class="pe-section-title">教学成绩</div>
+                    <div class="pe-error-box">暂无教学成绩数据</div>
+                `;
+            }
+
+            overlay.innerHTML = `
+                <div id="pe-maxi-card">
+                    <div class="pe-modal-close" id="close-pe-modal">✕</div>
+                    <div class="pe-modal-toolbar">
+                        <div>${periodSwitchHtml}</div>
+                        <button type="button" class="pe-refresh-btn" id="refresh-pe-data" ${modalState.refreshing ? 'disabled' : ''}>${modalState.refreshing ? '刷新中...' : '刷新'}</button>
+                    </div>
+                    <div class="pe-time-stamp">截至 ${escapeHtml(currentTimeString)}</div>
+
+                    <div class="pe-user-profile-box">
+                        <div>姓名：<span>${escapeHtml(name)}</span></div>
+                        <div>学号：<span>${escapeHtml(uid)}</span></div>
+                    </div>
+
+                    ${pftHtml}
+                    ${ptmHtml}
+
+                    <button class="pe-copy-btn" id="copy-pe-brief">复制成绩摘要</button>
                 </div>
             `;
-            document.body.appendChild(copyOverlay);
 
-            const textarea = document.getElementById('pe-textarea-target');
-            textarea.focus();
-            textarea.select();
+            const closeModal = () => {
+                overlay.remove();
+                const mini = document.getElementById('pe-mini-card');
+                if (mini) mini.style.display = 'flex';
+            };
+            document.getElementById('close-pe-modal').addEventListener('click', closeModal);
 
-            const closeCopyOverlay = () => { copyOverlay.remove(); };
-            document.getElementById('close-pe-textarea').addEventListener('click', closeCopyOverlay);
-            copyOverlay.addEventListener('click', (e) => { if (e.target === copyOverlay) closeCopyOverlay(); });
+            const periodSelect = document.getElementById('pe-period-select');
+            if (periodSelect) {
+                periodSelect.addEventListener('change', (e) => {
+                    const nextIdx = parseInt(e.target.value, 10);
+                    modalState.selectedIndex = Number.isInteger(nextIdx) && nextIdx >= 0 ? nextIdx : 0;
+                    renderModalContent();
+                });
+            }
+
+            const refreshBtn = document.getElementById('refresh-pe-data');
+            if (refreshBtn) {
+                refreshBtn.addEventListener('click', async () => {
+                    if (modalState.refreshing) return;
+                    modalState.refreshing = true;
+                    refreshBtn.disabled = true;
+                    refreshBtn.textContent = '刷新中...';
+                    try {
+                        let nextPft = modalState.pftData;
+                        let nextPtm = modalState.ptmData;
+                        if (typeof options.onRefresh === 'function') {
+                            const refreshed = await options.onRefresh();
+                            if (refreshed) {
+                                nextPft = refreshed.pftData;
+                                nextPtm = refreshed.ptmData;
+                            }
+                        } else {
+                            const [pftResult, ptmResult] = await Promise.allSettled([
+                                window.__PE_SCORE__.fetchPftScore(),
+                                window.__PE_SCORE__.fetchPtmScore({ forceRefresh: true })
+                            ]);
+                            nextPft = pftResult.status === 'fulfilled'
+                                ? pftResult.value
+                                : { error: '体测成绩抓取失败: ' + (pftResult.reason?.message || '未知错误') };
+                            nextPtm = ptmResult.status === 'fulfilled'
+                                ? ptmResult.value
+                                : { error: '教学成绩抓取失败: ' + (ptmResult.reason?.message || '未知错误'), courses: [] };
+                        }
+                        modalState.pftData = nextPft;
+                        modalState.ptmData = nextPtm;
+                        modalState.updatedAt = getFormattedDate();
+                        if (document.getElementById('pe-mini-card')) {
+                            showMiniCard(nextPft, nextPtm, { onRefresh: options.onRefresh, hidden: true });
+                        }
+                    } finally {
+                        modalState.refreshing = false;
+                        if (overlay.isConnected) renderModalContent();
+                    }
+                });
+            }
+
+            const copyBtn = document.getElementById('copy-pe-brief');
+            copyBtn.addEventListener('click', () => {
+                const briefText = buildCopyText(activeRecord || modalState.pftData, currentPtm, name, uid, currentTimeString);
+                copyTextWithFallback(briefText, copyBtn, openCopyFallback);
+            });
+        };
+
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) {
+                overlay.remove();
+                const mini = document.getElementById('pe-mini-card');
+                if (mini) mini.style.display = 'flex';
+            }
         });
+
+        renderModalContent();
+        document.body.appendChild(overlay);
     }
 
     // ── 构建复制文本 ──────────────────────────────────────
@@ -477,11 +702,22 @@
 
         // 体测
         if (pftData && !pftData.error) {
-            text += `\n═══ 体测成绩 · ${pftData.period} ═══\n`;
+            text += `\n═══ 体测成绩${pftData.period ? ' · ' + pftData.period : ''} ═══\n`;
             text += `总分：${pftData.totalScore || '—'}\n`;
             if (pftData.bmi) text += `BMI：${pftData.bmi}  身高：${pftData.height}cm  体重：${pftData.weight}kg\n`;
-            for (const item of pftData.items) {
+            for (const item of (pftData.items || [])) {
                 text += `${item.name}：${item.raw || '—'}\n`;
+            }
+            if (Array.isArray(pftData.prescriptions) && pftData.prescriptions.length > 0) {
+                text += `\n─── 运动处方 ───\n`;
+                for (const rx of pftData.prescriptions) {
+                    const meta = [rx.score ? `成绩：${rx.score}` : '', rx.grade ? `等级：${rx.grade}` : ''].filter(Boolean).join('  ');
+                    text += `${rx.itemName || '运动处方'}${meta ? ' (' + meta + ')' : ''}\n`;
+                    for (const it of (rx.items || [])) {
+                        const line = [it.name, it.desc, it.dosage].filter(Boolean).join(' - ');
+                        if (line) text += `  · ${line}\n`;
+                    }
+                }
             }
         }
 
@@ -504,7 +740,7 @@
 
     // ── 浮动小卡片 ────────────────────────────────────────
 
-    function showMiniCard(pftData, ptmData) {
+    function showMiniCard(pftData, ptmData, options = {}) {
         let mini = document.getElementById('pe-mini-card');
         if (!mini) {
             mini = document.createElement('div');
@@ -523,14 +759,14 @@
 
         mini.innerHTML = `
             <div class="pe-mini-title">体测总分</div>
-            <div class="pe-mini-score">${pftTotal}</div>
-            <div class="pe-mini-sub">教学最新总成绩：${ptmTotal}</div>
+            <div class="pe-mini-score">${escapeHtml(pftTotal)}</div>
+            <div class="pe-mini-sub">教学最新总成绩：${escapeHtml(ptmTotal)}</div>
             <button class="pe-mini-btn" id="open-pe-detail">点击查看详情</button>
         `;
-        mini.style.display = 'flex';
+        mini.style.display = options.hidden ? 'none' : 'flex';
 
         document.getElementById('open-pe-detail').addEventListener('click', () => {
-            showModal(pftData, ptmData);
+            showModal(pftData, ptmData, options);
             mini.style.display = 'none';
         });
     }

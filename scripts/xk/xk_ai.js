@@ -361,35 +361,59 @@ ${task.comments.map((c, i) => `${i + 1}. ${c}`).join('\n')}
         }
     };
 
+    const DB_LAST_FETCH_KEY = 'NJU_DB_LAST_FETCH';
+    const DB_GITHUB_URL = 'https://raw.githubusercontent.com/Mellow-Winds/NJU-Hub/main/data/merged_ratings.json';
+    const DB_FETCH_TIMEOUT_MS = 5000;
+    let dbRefreshing = false;
+
+    const refreshDBInBackground = () => {
+        if (dbRefreshing) return;
+        const lastFetch = GM_getValue(DB_LAST_FETCH_KEY, 0);
+        const now = Date.now();
+        if (lastFetch && (now - lastFetch) <= 86400000) return;
+
+        dbRefreshing = true;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), DB_FETCH_TIMEOUT_MS);
+
+        fetch(DB_GITHUB_URL, { cache: 'no-cache', signal: controller.signal })
+            .then((resp) => {
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                return resp.json();
+            })
+            .then((remote) => {
+                if (remote && Object.keys(remote).length > 0) {
+                    window.__ratingsDB__ = remote;
+                    GM_setValue(DB_LAST_FETCH_KEY, Date.now());
+                    console.log('[NJU-Hub] 评价库: 后台 GitHub 刷新成功 (' + Object.keys(remote).length + '门)');
+                }
+            })
+            .catch((e) => {
+                const reason = e?.name === 'AbortError' ? '请求超时 (5s)' : e;
+                console.warn('[NJU-Hub] 评价库: 后台 GitHub 刷新失败，继续使用本地评价库', reason);
+            })
+            .finally(() => {
+                clearTimeout(timer);
+                dbRefreshing = false;
+            });
+    };
+
     /**
-     * 加载评价库 DB：先尝试 GitHub 获取最新，再回退内置
-     * 存入全局变量 window.__ratingsDB__（不存 chrome.storage，2MB 太大）
+     * 加载评价库 DB：立即读取本地 NJU_DB 或内置 data/merged_ratings.json，
+     * 再使用独立的 NJU_DB_LAST_FETCH 与 5s 超时在后台刷新 GitHub 数据。
+     * 存入全局变量 window.__ratingsDB__（不将 2MB 内置库反复写入 chrome.storage）
      */
     const loadDB = async () => {
-        // 优先尝试 GitHub 获取最新评价库
-        const lastFetch = GM_getValue(STORAGE.AI_LAST_FETCH, 0);
-        const now = Date.now();
-
-        if (!lastFetch || (now - lastFetch) > 86400000) {
-            try {
-                console.log('[NJU-Hub] 评价库: 尝试从 GitHub 拉取...');
-                const githubUrl = 'https://raw.githubusercontent.com/Mellow-Winds/NJU-Hub/main/data/merged_ratings.json';
-                const resp = await fetch(githubUrl, { cache: 'no-cache' });
-                if (resp.ok) {
-                    const remote = await resp.json();
-                    if (remote && Object.keys(remote).length > 0) {
-                        window.__ratingsDB__ = remote;
-                        GM_setValue(STORAGE.AI_LAST_FETCH, now);
-                        console.log('[NJU-Hub] 评价库: GitHub 拉取成功 (' + Object.keys(remote).length + '门)');
-                        return remote;
-                    }
-                }
-            } catch (e) {
-                console.warn('[NJU-Hub] 评价库: GitHub 拉取失败, 回退到内置', e);
-            }
+        // 1. 优先立即使用 chrome.storage.local 中已有的 NJU_DB
+        const cached = GM_getValue(STORAGE.DB, null);
+        if (cached && typeof cached === 'object' && Object.keys(cached).length > 0) {
+            window.__ratingsDB__ = cached;
+            console.log('[NJU-Hub] 评价库: 使用本地缓存 NJU_DB (' + Object.keys(cached).length + '门)');
+            refreshDBInBackground();
+            return cached;
         }
 
-        // 回退：加载内置评价库
+        // 2. 立即回退内置评价库，避免校园网阻塞首屏
         try {
             console.log('[NJU-Hub] 评价库: 加载内置...');
             const builtinUrl = chrome.runtime.getURL('data/merged_ratings.json');
@@ -399,6 +423,7 @@ ${task.comments.map((c, i) => `${i + 1}. ${c}`).join('\n')}
                 if (builtin && Object.keys(builtin).length > 0) {
                     window.__ratingsDB__ = builtin;
                     console.log('[NJU-Hub] 评价库: 内置加载成功 (' + Object.keys(builtin).length + '门)');
+                    refreshDBInBackground();
                     return builtin;
                 }
             }
@@ -406,6 +431,7 @@ ${task.comments.map((c, i) => `${i + 1}. ${c}`).join('\n')}
             console.warn('[NJU-Hub] 评价库: 内置加载失败', e);
         }
 
+        refreshDBInBackground();
         window.__ratingsDB__ = {};
         return {};
     };

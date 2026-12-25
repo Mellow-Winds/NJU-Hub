@@ -110,13 +110,66 @@
         });
     }
 
+    const TOGGLE_KEY = 'toggle-pe-score';
+    const state = {
+        enabled: false,
+        started: false,
+        loaded: false,
+        pftData: null,
+        ptmData: null
+    };
+
+    const escapeHtml = (value) => String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const hideAll = () => {
+        document.getElementById('pe-mini-card')?.remove();
+        document.getElementById('pe-modal-overlay')?.remove();
+        document.getElementById('pe-copy-overlay')?.remove();
+    };
+
+    async function fetchScores(forceRefreshPtm = false) {
+        const [pftResult, ptmResult] = await Promise.allSettled([
+            PE.fetchPftScore(),
+            PE.fetchPtmScore({ forceRefresh: forceRefreshPtm })
+        ]);
+        const pftData = pftResult.status === 'fulfilled'
+            ? pftResult.value
+            : { error: '体测成绩抓取失败: ' + (pftResult.reason?.message || '未知错误') };
+        const ptmData = ptmResult.status === 'fulfilled'
+            ? ptmResult.value
+            : { error: '教学成绩抓取失败: ' + (ptmResult.reason?.message || '未知错误'), courses: [] };
+        state.pftData = pftData;
+        state.ptmData = ptmData;
+        state.loaded = true;
+        return { pftData, ptmData };
+    }
+
     // ── 初始化 ────────────────────────────────────────────
 
     async function init() {
-        // 防重复注入：用户在平台内导航时可能多次触发 content script
-        if (document.getElementById('pe-mini-card') || document.getElementById('pe-modal-overlay')) {
+        if (!state.enabled) return;
+
+        // 如果已有缓存结果（关闭后再重新开启开关），直接恢复展示
+        if (state.loaded && state.pftData && state.ptmData) {
+            PE.injectStyles();
+            const pftOk = !state.pftData.error;
+            const ptmOk = !state.ptmData.error;
+            if (pftOk || ptmOk) {
+                PE.showMiniCard(state.pftData, state.ptmData, { onRefresh: () => fetchScores(true) });
+            }
             return;
         }
+
+        // 防重复注入：用户在平台内导航时可能多次触发 content script
+        if (state.started || document.getElementById('pe-mini-card') || document.getElementById('pe-modal-overlay')) {
+            return;
+        }
+        state.started = true;
 
         // 注入样式
         PE.injectStyles();
@@ -130,21 +183,22 @@
 
         try {
             // 先通过隐藏 iframe 建立 PFT 和 PTM 的 SSO session
-            // 这会触发 /pft/loginto → /ggtypt/login?service=... → /pft/home 的重定向链
-            // 建立 session 后，后续 fetch /pft/myresult 才不会被重定向到 http://pft/login
             await Promise.allSettled([
                 establishSession('/pft/loginto'),
                 establishSession('/ptm/loginto')
             ]);
+            if (!state.enabled) {
+                state.started = false;
+                hideAll();
+                return;
+            }
 
             // 并行抓取两个系统
-            const [pftResult, ptmResult] = await Promise.allSettled([
-                PE.fetchPftScore(),
-                PE.fetchPtmScore()
-            ]);
-
-            const pftData = pftResult.status === 'fulfilled' ? pftResult.value : { error: '体测成绩抓取失败: ' + (pftResult.reason?.message || '未知错误') };
-            const ptmData = ptmResult.status === 'fulfilled' ? ptmResult.value : { error: '教学成绩抓取失败: ' + (ptmResult.reason?.message || '未知错误'), courses: [] };
+            const { pftData, ptmData } = await fetchScores(false);
+            if (!state.enabled) {
+                hideAll();
+                return;
+            }
 
             // 判断是否至少有一个成功
             const pftOk = !pftData.error;
@@ -154,7 +208,6 @@
             mini.remove();
 
             if (!pftOk && !ptmOk) {
-                // 两个都失败：只显示错误小卡片，不弹窗
                 const errMini = document.createElement('div');
                 errMini.id = 'pe-mini-card';
                 errMini.innerHTML = `<div style="font-size:13px; color:#660874; font-weight:600;">成绩获取失败<br><small style="font-weight:400;opacity:0.6;">请先手动进入体测/教学页面后再刷新</small></div>`;
@@ -163,24 +216,51 @@
                 return;
             }
 
+            const uiOptions = { onRefresh: () => fetchScores(true) };
             // 展示小卡片（所有页面都显示）
-            PE.showMiniCard(pftData, ptmData);
+            PE.showMiniCard(pftData, ptmData, uiOptions);
 
             // 仅在首页自动弹出详情弹窗，其他页面不主动弹出
             const isHomePage = location.pathname === '/ggtypt/home' || location.pathname === '/ggtypt/home/';
             if (isHomePage) {
-                PE.showModal(pftData, ptmData);
+                PE.showModal(pftData, ptmData, uiOptions);
+                const currentMini = document.getElementById('pe-mini-card');
+                if (currentMini) currentMini.style.display = 'none';
             }
 
         } catch (e) {
-            mini.innerHTML = `<div style="font-size:13px; color:#660874; font-weight:600;">获取失败<br><small style="font-weight:400;opacity:0.6;">${e.message || '未知错误'}</small></div>`;
+            if (!state.enabled) {
+                hideAll();
+                return;
+            }
+            mini.innerHTML = `<div style="font-size:13px; color:#660874; font-weight:600;">获取失败<br><small style="font-weight:400;opacity:0.6;">${escapeHtml(e.message || '未知错误')}</small></div>`;
         }
     }
 
-    // 等待 DOM 就绪后执行
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+    const startWhenReady = () => {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init, { once: true });
+        } else {
+            init();
+        }
+    };
+
+    const applyEnabledState = (enabled) => {
+        state.enabled = enabled;
+        if (enabled) {
+            startWhenReady();
+        } else {
+            hideAll();
+        }
+    };
+
+    chrome.storage.local.get([TOGGLE_KEY], (result) => {
+        applyEnabledState(result?.[TOGGLE_KEY] !== false);
+    });
+
+    chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local' && Object.prototype.hasOwnProperty.call(changes, TOGGLE_KEY)) {
+            applyEnabledState(changes[TOGGLE_KEY].newValue !== false);
+        }
+    });
 })();

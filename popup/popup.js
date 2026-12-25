@@ -56,8 +56,28 @@ function loadTheme() {
     });
 }
 
+const DASHBOARD_TOGGLE_KEYS = [
+    'toggle-login',
+    'toggle-spoc-redirect',
+    'toggle-schedule',
+    'toggle-eval',
+    'toggle-lms',
+    'toggle-seec-workpanel',
+    'toggle-selearning',
+    'toggle-ehall',
+    'toggle-gpa',
+    'toggle-pe-score'
+];
+
 chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'sync' && changes.ui_theme_color) loadTheme();
+    if (area === 'local') {
+        DASHBOARD_TOGGLE_KEYS.forEach((id) => {
+            if (!Object.prototype.hasOwnProperty.call(changes, id)) return;
+            const el = document.getElementById(id);
+            if (el) el.checked = changes[id].newValue !== false;
+        });
+    }
 });
 
 // ── Dynamic Greeting ───────────────────────────────────────────────
@@ -83,18 +103,8 @@ function updateGreeting() {
 // ── Dashboard State ────────────────────────────────────────────────
 
 function loadDashboardData() {
-    const keys = [
-        'toggle-login',
-        'toggle-spoc-redirect',
-        'toggle-schedule',
-        'toggle-eval',
-        'toggle-lms',
-        'toggle-seec-workpanel',
-        'toggle-selearning',
-        'toggle-ehall'
-    ];
-    chrome.storage.local.get(keys, (data) => {
-        ['toggle-login', 'toggle-spoc-redirect', 'toggle-schedule', 'toggle-eval', 'toggle-lms', 'toggle-seec-workpanel', 'toggle-selearning', 'toggle-ehall'].forEach((id) => {
+    chrome.storage.local.get(DASHBOARD_TOGGLE_KEYS, (data) => {
+        DASHBOARD_TOGGLE_KEYS.forEach((id) => {
             const el = document.getElementById(id);
             if (!el) return;
             el.checked = data[id] !== false;
