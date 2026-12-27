@@ -3,12 +3,10 @@
 
     const MODE_KEY = 'ui_material_mode';
     const THEME_COLOR_KEY = 'ui_theme_color';
-    const SEASONAL_COLOR_KEY = 'ui_seasonal_color_enabled';
     const defaults = { mode: 'liquid-glass', blur: 24, opacity: 42 };
     const state = {
         ...defaults,
-        themeColor: '#0ea5e9',
-        seasonalColorEnabled: false
+        themeColor: '#0ea5e9'
     };
     const root = document.documentElement;
 
@@ -96,7 +94,6 @@
         root.style.setProperty('--nju-global-opacity', `${defaults.opacity}%`);
 
         const seasonalActive = gradientPages.has(root.dataset.njuMaterialPage)
-            && state.seasonalColorEnabled
             && Boolean(window.NjuSeasonalBackground);
         const blueGradientActive = gradientPages.has(root.dataset.njuMaterialPage)
             && !seasonalActive;
@@ -131,13 +128,11 @@
     const load = () => {
         chrome.storage.sync.get([
             MODE_KEY,
-            THEME_COLOR_KEY,
-            SEASONAL_COLOR_KEY
+            THEME_COLOR_KEY
         ], (data) => {
             if (chrome.runtime.lastError) return;
             state.mode = 'liquid-glass';
             state.themeColor = safeThemeColor(data[THEME_COLOR_KEY]);
-            state.seasonalColorEnabled = data[SEASONAL_COLOR_KEY] === true;
             apply();
         });
     };
@@ -148,7 +143,6 @@
         if (area === 'sync' && (
             changes[MODE_KEY]
             || changes[THEME_COLOR_KEY]
-            || changes[SEASONAL_COLOR_KEY]
         )) load();
     });
 

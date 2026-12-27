@@ -19,7 +19,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const MCU = window.MaterialColorUtils;
     const MATERIAL_MODE_KEY = 'ui_material_mode';
-    const SEASONAL_COLOR_KEY = 'ui_seasonal_color_enabled';
     let _currentSourceColor = '#0ea5e9';
 
     const applyTheme = ({ color }) => {
@@ -62,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (fontDropdown) fontDropdown.setValue(nextFont, true);
     };
 
-    const UI_KEYS = ['ui_theme_color', 'ui_font_family', SEASONAL_COLOR_KEY];
+    const UI_KEYS = ['ui_theme_color', 'ui_font_family'];
     const uiStorage = chrome.storage.sync;
 
     const refreshTheme = () => {
@@ -76,10 +75,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (area !== 'sync') return;
         if (changes.ui_theme_color) {
             refreshTheme();
-        }
-        if (changes[SEASONAL_COLOR_KEY]) {
-            const seasonalToggle = document.getElementById('ui-seasonal-color');
-            if (seasonalToggle) seasonalToggle.checked = changes[SEASONAL_COLOR_KEY].newValue === true;
         }
     });
 
@@ -343,14 +338,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 await persistFont(val);
             });
         }
-
-        // Seasonal color toggle
-        const seasonalToggle = document.getElementById('ui-seasonal-color');
-        if (seasonalToggle) {
-            seasonalToggle.addEventListener('change', async () => {
-                await uiStorage.set({ [SEASONAL_COLOR_KEY]: seasonalToggle.checked });
-            });
-        }
     };
 
     bindPersonalize();
@@ -406,8 +393,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!el) return;
             el.checked = val === undefined || val === null ? defaultVal : val === true;
         };
-
-        setCheck('ui-seasonal-color', uiData[SEASONAL_COLOR_KEY]);
 
         setVal('common-name', data['common-name']);
         setVal('common-id', data.student_id);
@@ -554,8 +539,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ui_theme_color: primaryColor,
             ui_theme_mode: 'light',
             [MATERIAL_MODE_KEY]: 'liquid-glass',
-            ui_font_family: document.documentElement.getAttribute('data-font') || 'google-sans-flex',
-            [SEASONAL_COLOR_KEY]: checkedOf('ui-seasonal-color')
+            ui_font_family: document.documentElement.getAttribute('data-font') || 'google-sans-flex'
         };
 
         chrome.storage.local.set(config, () => {
