@@ -21,6 +21,10 @@
     const TOGGLE_KEY = 'toggle-seec-workpanel';
     const IGNORE_KEY = 'gemini_ignored_tasks';
 
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+
     // 从 chrome.storage.local 读取开关（与 options/popup 的写入方式一致）
     chrome.storage.local.get([TOGGLE_KEY, 'ui_theme_color'], (result) => {
         // 显示增强开关默认开启；课件下载按钮始终初始化，不受此开关影响。
@@ -198,7 +202,7 @@
             }
 
             const card = document.createElement('div'); card.className = cardClass;
-            card.innerHTML = `<div><div class="gemini-card-header"><h3 class="gemini-card-title">${name}</h3><span class="gemini-card-countdown" style="color: ${countdownColor} !important;">${ddl ? ddl.text : ''}</span></div><div class="gemini-card-info" style="margin-top:8px">截止: ${ddlRaw}</div></div><div class="${badgeClass}">${statusText}</div>`;
+            card.innerHTML = `<div><div class="gemini-card-header"><h3 class="gemini-card-title">${escapeHtml(name)}</h3><span class="gemini-card-countdown" style="color: ${countdownColor} !important;">${escapeHtml(ddl ? ddl.text : '')}</span></div><div class="gemini-card-info" style="margin-top:8px">截止: ${escapeHtml(ddlRaw)}</div></div><div class="${badgeClass}">${escapeHtml(statusText)}</div>`;
             card.onclick = (e) => { e.preventDefault(); e.stopPropagation(); titleNode.click(); };
             grids[targetGrid].appendChild(card); item.dataset.processed = 'true';
         });
@@ -491,7 +495,7 @@
         settingBtn.onclick = () => {
             const mask = document.createElement('div'); mask.className = 'gemini-mask';
             const tasks = Object.keys(taskMap).length > 0 ? Object.keys(taskMap) : Array.from(document.querySelectorAll('.task-title')).map(n => n.innerText.trim());
-            const taskHtml = [...new Set(tasks)].map(t => `<div class="gemini-task-opt"><span style="font-size:14px; font-weight:600; color:#333;">${t}</span><input type="checkbox" class="gemini-ios-switch" data-task="${t}" ${!ignoredTasks.includes(t) ? 'checked' : ''}></div>`).join('');
+            const taskHtml = [...new Set(tasks)].map(t => `<div class="gemini-task-opt"><span style="font-size:14px; font-weight:600; color:#333;">${escapeHtml(t)}</span><input type="checkbox" class="gemini-ios-switch" data-task="${escapeHtml(t)}" ${!ignoredTasks.includes(t) ? 'checked' : ''}></div>`).join('');
             mask.innerHTML = `<div class="gemini-panel"><div class="gemini-panel-header"><span>选择哪些作业显示在任务列表</span><span style="cursor:pointer; color:#999;" id="gemini-close-setting">×</span></div><div class="gemini-panel-body"><div style="font-size:12px;color:#888;padding-top:12px">开启表示显示，关闭表示隐藏。</div>${taskHtml || '<div style="text-align:center; color:#999; padding:20px;">请先打开“任务”页加载数据</div>'}</div></div>`;
             document.body.appendChild(mask);
             mask.querySelectorAll('.gemini-ios-switch').forEach(sw => sw.onchange = (e) => { const tName = e.target.dataset.task; if (!e.target.checked) { if (!ignoredTasks.includes(tName)) ignoredTasks.push(tName); } else { ignoredTasks = ignoredTasks.filter(t => t !== tName); } localStorage.setItem(IGNORE_KEY, JSON.stringify(ignoredTasks)); });

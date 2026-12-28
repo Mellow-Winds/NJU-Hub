@@ -13,7 +13,7 @@
             source: 'NJU-Hub',
             type: 'lms-preview-url',
             url
-        }, '*');
+        }, window.location.origin);
     };
 
     const originalFetch = window.fetch;

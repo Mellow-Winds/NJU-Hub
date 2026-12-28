@@ -17,6 +17,10 @@
         P80: '#4caf50', P60: '#fdd835', P40: '#ff9800'
     };
 
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+
         // 全局共享 popover timer，供 badges 和 ai 模块共同使用
     window.__popoverTimer = null;
 
@@ -38,14 +42,15 @@
      * @param {string} cacheKey - 缓存键 "课程名#教师名"
      */
     const setAITagState = (tag, data, cacheKey) => {
-        const score = parseFloat(data['综合评分']);
+        const rawScore = parseFloat(data['综合评分']);
+        const score = Number.isFinite(rawScore) ? rawScore : NaN;
         let label = '一般', color = THEME.P60;
         if (score >= 8.5) { label = '力荐'; color = THEME.GOOD; }
         else if (score >= 7.0) { label = '推荐'; color = THEME.P80; }
         else if (score >= 5.0) { label = '一般'; color = THEME.P40; }
         else { label = '劝退'; color = THEME.BAD; }
 
-        tag.innerText = `${label} (${score})`;
+        tag.innerText = `${label} (${Number.isFinite(score) ? score : '—'})`;
         tag.style.background = color;
         tag.style.color = '#fff';
         tag.style.cursor = 'pointer';
@@ -59,10 +64,10 @@
             if (!pop) return;
             pop.innerHTML = `
                 <div style="font-weight:800;color:${THEME.PURPLE};margin-bottom:8px;border-bottom:1px solid #eee;padding-bottom:5px;">AI 深度解析报告</div>
-                <div class="pop-item">● <b>给分:</b> ${data['给分']}</div>
-                <div class="pop-item">● <b>任务:</b> ${data['事少']}</div>
-                <div class="pop-item">● <b>签到:</b> ${data['签到']}</div>
-                <div style="font-size:12px; margin-top:8px; padding-top:8px; border-top:1px dashed #ccc; color:#1b5e20; font-weight:bold;">结论: ${data['总结']}</div>
+                <div class="pop-item">● <b>给分:</b> ${escapeHtml(data['给分'])}</div>
+                <div class="pop-item">● <b>任务:</b> ${escapeHtml(data['事少'])}</div>
+                <div class="pop-item">● <b>签到:</b> ${escapeHtml(data['签到'])}</div>
+                <div style="font-size:12px; margin-top:8px; padding-top:8px; border-top:1px dashed #ccc; color:#1b5e20; font-weight:bold;">结论: ${escapeHtml(data['总结'])}</div>
                 <div style="font-size:11px; margin-top:10px; padding-top:8px; border-top:1px solid #eee; color:#999; text-align:center;">⚠️ AI 生成可能有误，注意核实。如需核实请看原评价。</div>
             `;
             pop.style.maxHeight = '400px';
@@ -122,9 +127,9 @@
                 const reviews = srcData[src];
                 if (!reviews || !Array.isArray(reviews) || reviews.length === 0) continue;
                 totalCount += reviews.length;
-                html += `<div style="font-weight:700;color:#333;margin:10px 0 4px;font-size:13px;">${label} (${reviews.length}条)</div>`;
+                html += `<div style="font-weight:700;color:#333;margin:10px 0 4px;font-size:13px;">${escapeHtml(label)} (${reviews.length}条)</div>`;
                 reviews.forEach(c => {
-                    const safe = String(c).replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+                    const safe = escapeHtml(c).replace(/\n/g, '<br>');
                     html += `<div class="pop-item">● ${safe}</div>`;
                 });
             }

@@ -471,9 +471,15 @@
         refreshPromise = null;
         renderRecent();
         renderSearch();
-        const data = await chrome.storage.local.get(null);
-        if (!active || version !== currentVersion) return;
         const eventPrefix = `${PREFIX}${next.scope}:`;
+        const explicitKeys = [orderKey(next.scope), cacheKey(next.scope)];
+        let keysToGet = explicitKeys;
+        if (typeof chrome.storage.local.getKeys === 'function') {
+            const allKeys = await chrome.storage.local.getKeys();
+            keysToGet = allKeys.filter(key => explicitKeys.includes(key) || key.startsWith(eventPrefix));
+        }
+        const data = await chrome.storage.local.get(keysToGet);
+        if (!active || version !== currentVersion) return;
         const expired = [];
         for (const [key, event] of Object.entries(data)) {
             if (!key.startsWith(eventPrefix)) continue;

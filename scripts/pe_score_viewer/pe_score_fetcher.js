@@ -35,14 +35,14 @@
 
     /**
      * 从首页 b 标签提取用户信息
-     * 格式: <b>学生:251250226/代添瑞</b>
+     * 格式: <b>学生:学号/姓名</b>
      */
     function extractUserInfo(doc) {
         let name = '未知', uid = '未知';
         const b = doc.querySelector('b');
         if (b) {
             const text = b.textContent.trim();
-            // "学生:251250226/代添瑞，欢迎使用3"
+            // "学生:学号/姓名，欢迎使用"
             const match = text.match(/学生:\s*(\S+)\/([^\s，]+)/);
             if (match) {
                 uid = match[1];

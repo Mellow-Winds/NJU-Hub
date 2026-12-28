@@ -12,6 +12,10 @@
 
     const THEME = { CONFLICT: '#FF3B30', CAMPUS: '#FF9500' };
 
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+
     /**
      * 辅助函数：在 cell 中追加元素（换行后）
      */
@@ -158,15 +162,15 @@
                             for (const [src, label] of Object.entries(SRC_LABELS)) {
                                 const revs = rawData[src];
                                 if (!revs || !Array.isArray(revs) || revs.length === 0) continue;
-                                h += `<div style="font-weight:700;color:#333;margin:10px 0 4px;font-size:13px;">${label} (${revs.length}条)</div>`;
+                                h += `<div style="font-weight:700;color:#333;margin:10px 0 4px;font-size:13px;">${escapeHtml(label)} (${revs.length}条)</div>`;
                                 revs.forEach(x => {
-                                    const safe = String(x).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                                    const safe = escapeHtml(x);
                                     h += `<div class="pop-item">● ${safe}</div>`;
                                 });
                             }
                         } else {
                             comms.forEach(x => {
-                                const safe = String(x).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                                const safe = escapeHtml(x);
                                 h += `<div class="pop-item">● ${safe}</div>`;
                             });
                         }

@@ -163,7 +163,7 @@
         else if (['ppt', 'pptx', 'dps'].includes(ext)) type = 'ppt';
         else if (['xls', 'xlsx', 'csv'].includes(ext)) type = 'xls';
         else if (['c', 'cpp', 'py', 'java', 'js', 'json'].includes(ext)) type = 'code';
-        return `<span class="lms-file-tag tag-${type}">${ext.toUpperCase().substring(0,4)}</span>`;
+        return `<span class="lms-file-tag tag-${type}">${escapeHtml(ext.toUpperCase().substring(0,4))}</span>`;
     }
 
     const isWorkerPage = new URLSearchParams(location.search).get('njuhub_lms_worker') === '1';
@@ -800,8 +800,9 @@
         initWorker() {
             this.previewUrlResolver = null;
             window.addEventListener('message', (event) => {
-                // Preview requests may originate in an LMS iframe. The URL is
-                // still restricted to trusted LMS hosts by extractPreviewFileUrl.
+                // Preview requests may originate in an LMS iframe. Restrict origin
+                // and verify the extracted URL belongs to trusted LMS hosts.
+                if (event.origin !== 'https://lms.nju.edu.cn' && event.origin !== location.origin) return;
                 if (event.data?.source !== 'NJU-Hub' || event.data?.type !== 'lms-preview-url') return;
                 const extracted = extractPreviewFileUrl(event.data.url);
                 const capture = this.previewUrlResolver;
