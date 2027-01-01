@@ -64,7 +64,7 @@
     },
     {
       "matches": ["https://authserver.nju.edu.cn/authserver/login*"],
-      "js": ["scripts/auth_auto_login.js"],
+      "js": ["scripts/slider_captcha_solver.js", "scripts/auth_auto_login.js"],
       "run_at": "document_end"
     },
     {
