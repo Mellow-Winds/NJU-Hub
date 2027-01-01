@@ -327,10 +327,20 @@
                 <div class="toggle-group">
                     <div class="toggle-info">
                         <span class="label">自动填充</span>
-                        <p class="hint-text" style="margin:4px 0 0;font-weight:400;">启用后，在统一认证及选课系统登录页自动填充学号密码。验证码需手动完成。</p>
+                        <p class="hint-text" style="margin:4px 0 0;font-weight:400;">启用后，在统一认证及选课系统登录页自动填充学号密码。</p>
                     </div>
                     <label class="switch">
                         <input type="checkbox" id="login-autofill">
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+                <div class="toggle-group">
+                    <div class="toggle-info">
+                        <span class="label">自动完成滑块验证码</span>
+                        <p class="hint-text" style="margin:4px 0 0;font-weight:400;">启用后，统一认证页弹出滑块验证码时自动识别缺口并拖动完成。识别完全在本地进行，不会上传任何数据；失败会自动换图重试，仍失败则需手动完成。选课系统的点选验证码仍需手动完成。</p>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="login-auto-captcha">
                         <span class="slider round"></span>
                     </label>
                 </div>

@@ -348,7 +348,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const KEYS = [
         'common-name', 'student_id', 'login_pass',
-        'login_autofill',
+        'login_autofill', 'login_auto_captcha',
         'course_major', 'course_pref', 'course_api_url', 'course_api_key', 'course_model',
         'NJU_CAMPUS', 'NJU_CONFLICT', 'NJU_PIN_FAV',
         'NJU_SORT_MODE', 'NJU_FILTER_CONFLICT', 'NJU_FILTER_FULL', 'NJU_FILTER_CAMPUS',
@@ -404,7 +404,9 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         updateSecretStatus('common-pwd-status', Boolean(data.login_pass), '已保存密码（留空不变，输入将覆盖）');
 
-        setCheck('login-autofill', data.login_autofill);
+        // 自动填充 / 自动滑块默认开启，与内容脚本“未显式设为 false 即启用”的语义保持一致
+        setCheckDefaultOn('login-autofill', data.login_autofill);
+        setCheckDefaultOn('login-auto-captcha', data.login_auto_captcha);
 
         setVal('course-major', data.course_major);
         setVal('course-pref', data.course_pref);
@@ -488,6 +490,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'student_id': document.getElementById('common-id').value.trim(),
             // login_pass handled below in write-only mode
             'login_autofill': document.getElementById('login-autofill').checked,
+            'login_auto_captcha': checkedOf('login-auto-captcha'),
             'course_major': valueOf('course-major'),
             'course_pref': valueOf('course-pref'),
             'course_api_url': valueOf('course-api-url'),
